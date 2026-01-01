@@ -1,6 +1,7 @@
 #include "interfaces.hpp"
 #include <random>
 #include <chrono>
+#include <algorithm>
 
 struct CMAESHyperparameters {
     
@@ -13,18 +14,22 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     // ------------------------------
     // Initialization
     // TODO: add constexpr/const/double/unsigned qualifiers
+    // TODO: initialize things with transform/generate/algorithm
     // ------------------------------
     // Randomicity
-    std::random_device rd{};
-    std::mt19937 gen{rd()};
+    random_device rd{};
+    mt19937 rd_engine{rd()};
 
     // TODO: optimize this
-    vector <double> xmean;
-    std::normal_distribution norm{0.0, 1.0};
+    vector <double> xmean(d);
+    normal_distribution norm{0.0, 1.0};
 
-    for (int i = 0; i < d; i++){
-        xmean.push_back(norm(gen));
-    }
+    auto norm_gen = [&rd_engine, &norm](){
+        return norm(rd_engine);
+    };
+
+    // TODO: what is the best way of parallelizing this?
+    generate(xmean.begin(), xmean.end(), norm_gen);
 
     double sigma = 0.5;
     double stopfitness = 1e-10;
@@ -35,9 +40,10 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     double mu = lambda/2;
 
     // Setting weights
+
     vector<double> weights;
     for (int i = 0; i < d; i++){
-        weights.push_back(log(mu + 1/2) - log(i+1));
+        weights.emplace_back(log(mu + 1/2) - log(i+1));
     }
     mu = floor(mu);
 
@@ -63,15 +69,59 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     double damps = 1 + 2*max(0., (sqrt((mueff-1)/(d+1)) - 1)) + cs;
 
     // Internal strategy parameters and constants
-    vector<double> zeros(d, 0.);
+    vector<double> pc(d, 0.);
+    vector<double> ps(d, 1.);
 
+    // TODO: is there a more efficient data structure than a vector of vectors?
+    vector<vector<double>> B(d, vector<double>(d));
+    vector<vector<double>> D(d, vector<double>(d));
+    vector<vector<double>> BD(d, vector<double>(d));
+    vector<vector<double>> C(d, vector<double>(d));
+    for (int i = 0; i < d; i++){
+        for (int j = 0; j < d; j++){
+            if (i == j){
+                B[i][j] = 1.;
+                D[i][j] = 1.;
+                BD[i][j] = 1.;
+                C[i][j] = 1.;
+            } else {
+                B[i][j] = 0.;
+                D[i][j] = 0.;
+                BD[i][j] = 0.;
+                C[i][j] = 0.;
+            }
+        }
+    }
+    double eigeneval = 0;
+    double chiN = sqrt(d) * (1-1/(4*d) + 1/(21*pow(d, 2)));
+    vector<vector<double>> B(d, vector<double>(d));
+    vector<vector<double>> D(d, vector<double>(d));
+
+    // Is it convenient to leave this as row-first?
+    vector<vector<double>> arz(lambda, vector<double>(d));
+    vector<vector<double>> arx(lambda, vector<double>(d));
+
+    // Generation loop (probably the parallelizable part?)
+    double counteval = 0;
+    while (counteval < stopeval){
+        // Updating B*D (it gets used multiple times in the next loop)
+        for (int i = 0; i < )
+
+        for (int k = 0; k < lambda; k++){
+            generate(arz[k].begin(), arz[k].end(), norm_gen);
+            for (int i = 0; i < d; i++){
+                arx[k][i] = xmean[i] + sigma * (inner_product(begin(B[k]), end(B[k]), begin(D[k]), 0.)*[k][i])
+            }
+        }
+
+    }
 
 
     // ------------------------------
     // Wrap-up phase
     // ------------------------------
-    auto end_time = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> elapsed = end_time - start_time;
+    auto end_time = chrono::high_resolution_clock::now();
+    chrono::duration<double> elapsed = end_time - start_time;
 
     // Construct output structure
     OutputObject out(
