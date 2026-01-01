@@ -2,7 +2,7 @@
 #CXX      ?= g++
 CXX       = mpic++
 CXXFLAGS ?= -std=c++17
-CPPFLAGS ?= -O3 -Wall -pedantic -I.
+CPPFLAGS ?= -O3 -Wall -pedantic -I. -I/usr/include/eigen3
 LDLIBS   ?= 
 LINK.o := $(LINK.cc) # Use C++ linker.
 
@@ -13,11 +13,11 @@ EXEC_SERIAL = main_serial
 EXEC_PARALLEL = main_parallel
 
 # Common source files (excluding main files and algorithm implementations)
-COMMON_SRCS := $(filter-out main_serial.cpp main_parallel.cpp pso_serial.cpp pso_mpi.cpp, $(wildcard *.cpp))
+COMMON_SRCS := $(filter-out main_cma_es_serial.cpp main_parallel.cpp pso_serial.cpp pso_mpi.cpp, $(wildcard *.cpp))
 COMMON_OBJS = $(COMMON_SRCS:.cpp=.o)
 
 # Source files for serial version
-SERIAL_SRCS = $(COMMON_SRCS) main_serial.cpp pso_serial.cpp
+SERIAL_SRCS = $(COMMON_SRCS) main_cma_es_serial.cpp pso_serial.cpp
 SERIAL_OBJS = $(SERIAL_SRCS:.cpp=.o)
 
 # Source files for parallel version  
