@@ -36,7 +36,7 @@ void sort_according_to_vec(mat& to_be_ord, const vec& v){
        [&v](size_t i1, size_t i2) {return v[i1] < v[i2];});
 
     mat tmp(to_be_ord);
-    for (long int i = 0; i < to_be_ord.size(); i++){
+    for (long int i = 0; i < v.size(); i++){
         to_be_ord.col(i) = tmp.col(idx[i]);
     }
 
