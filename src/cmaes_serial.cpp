@@ -5,46 +5,27 @@
 #include <algorithm>
 #include <Eigen/Dense>
 
-using Mat = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
+using mat = Eigen::MatrixXd;
+using vec = Eigen::VectorXd;
 
 /************************************************************************************************************************
  * 0. SUPPORT FUNCTIONS
  ************************************************************************************************************************/
 
-void eigenToStdRowMajor_fast(const Eigen::MatrixXd& M, vector<vector<double>> &out)
-{
-    for (int i = 0; i < M.rows(); ++i) {
-        copy(M.row(i).data(),
-                  M.row(i).data() + M.cols(),
-                  out[i].begin());
-    }
-    return;
-}
-
 // TODO: do this with lapack
 // TODO: maybe it is better to pass B and D directly?
-void compute_eigenpairs(int n, vector<vector<double>> &C, vector<vector<double>> &D, vector<vector<double>> &B){
-    Mat A(n, n);
-
-    for (int i = 0; i < n; i++){
-        for (int j = 0; j < n; j++){
-            A(i, j) = C[i][j];
-            }
-        }
-    
+void compute_eigenpairs(const int n, const mat &C, mat &D, mat &B){
     // TODO: if eigen is kept, profile this bit - how many times am I computing the eigendecomposition?
-    Eigen::SelfAdjointEigenSolver<Mat> eigensolver(A);
+    Eigen::SelfAdjointEigenSolver<mat> eigensolver(C);
     
-    eigenToStdRowMajor_fast(eigensolver.eigenvectors().transpose(), B);        
-    for (int i = 0; i < n; i++){
-        D[i][i] = eigensolver.eigenvalues().coeffRef(i);
-    }
+    B = eigensolver.eigenvectors();        
+    D.diagonal() = eigensolver.eigenvalues();
 
     return;
 }
 
-void sort_according_to_vec(vector<vector<double>>& to_be_ord, vector<double>& vec){
-    vector<size_t> idx(vec.size());
+void sort_according_to_vec(mat& to_be_ord, const vec& v){
+    vector<size_t> idx(v.size());
     iota(idx.begin(), idx.end(), 0);
 
     // sort indexes based on comparing values in v
@@ -52,11 +33,11 @@ void sort_according_to_vec(vector<vector<double>>& to_be_ord, vector<double>& ve
     // to avoid unnecessary index re-orderings
     // when v contains elements of equal values 
     stable_sort(idx.begin(), idx.end(),
-       [&vec](size_t i1, size_t i2) {return vec[i1] < vec[i2];});
+       [&v](size_t i1, size_t i2) {return v[i1] < v[i2];});
 
-    vector<vector<double>> tmp(to_be_ord);
-    for (size_t i = 0; i < to_be_ord.size(); i++){
-        to_be_ord[i] = tmp[idx[i]];
+    mat tmp(to_be_ord);
+    for (long int i = 0; i < to_be_ord.size(); i++){
+        to_be_ord.col(i) = tmp.col(idx[i]);
     }
 
     return;
@@ -71,6 +52,8 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     // TODO: decide which kind of matrix representation is optimal
     // TODO: decide whether to leave lambda or to use another one
     // TODO: if I leave normal loops, at least I should use size_t
+    // TODO: consider rowmajor/columnmajor ordering for performance, and also alignment issues
+    // TODO: reimplement test functions with eigen datatypes
     // ------------------------------
     
     auto start_time = chrono::high_resolution_clock::now();
@@ -139,26 +122,18 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     //int lambda = n_points;
 
     // Number of points considered per sampling round
-    double mu = floor(lambda/2);
+    int mu = floor(lambda/2);
 
     // Points' weights (normalized)
-    vector<double> weights;
+    vec weights(mu);
     for (int i = 0; i < mu; i++){
-        weights.emplace_back(log(mu + 0.5) - log(i+1.));
-    }
-    double sum_weights = 0.;
-    double sum_weights_sq = 0.;
-    for (int i = 0; i < mu; i++){
-        sum_weights += weights[i];
-        sum_weights_sq += pow(weights[i], 2);
+        weights(i) = log(mu + 0.5) - log(i+1.);
     }
 
-    for (int i = 0; i < mu; i++){
-        weights[i] /= sum_weights;
-    }
+    weights.normalize();
 
     // Variance - effective size of mu
-    double mueff = pow(sum_weights, 2)/sum_weights_sq;
+    double mueff = pow(weights.sum(), 2)/weights.squaredNorm();
 
     // Strategy parameter setting: adaptation
     // TODO: understand better what each of these do and separate and comment them
@@ -173,56 +148,45 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
      * 3. VARIABLES
      ************************************************************************************************************************/
 
+    // Temporary holder for whatever eigen variable I need to convert
+    vector<double> tmpvec(d);
+
     // Random gaussian and input points
-    // Is it convenient to leave this as row-first?
-    vector<vector<double>> arz(lambda, vector<double>(d));
-    vector<vector<double>> arx(lambda, vector<double>(d));
+    mat arz(d, lambda);
+    mat arx(d, lambda);
 
     // Random gaussian and input means
-    // TODO: optimize this
-    vector <double> zmean(d);
-    vector <double> xmean(d);
+    vec zmean(d);
+    vec xmean(d);
     
     // TODO: what is the best way of parallelizing this?
     generate(xmean.begin(), xmean.end(), norm_gen);    
 
     // Covariance matrix and decomposition matrices
     // TODO: is there a more efficient data structure than a vector of vectors?
-    vector<vector<double>> B(d, vector<double>(d));
-    vector<vector<double>> D(d, vector<double>(d));
-    vector<vector<double>> BD(d, vector<double>(d));
-    vector<vector<double>> C(d, vector<double>(d));
+    mat B(d, d);
+    mat D(d, d);
+    mat BD(d, d);
+    mat C(d, d);
 
-    for (int i = 0; i < d; i++){
-        for (int j = 0; j < d; j++){
-            if (i == j){
-                B[i][j] = 1.;
-                D[i][j] = 1.;
-                BD[i][j] = 1.;
-                C[i][j] = 1.;
-            } else {
-                B[i][j] = 0.;
-                D[i][j] = 0.;
-                BD[i][j] = 0.;
-                C[i][j] = 0.;
-            }
-        }
-    }
+    B.setIdentity();
+    D.setIdentity();
+    BD.setIdentity();
+    C.setIdentity();
 
     // Covariance update matrices
     // TODO: is there a more efficient data structure than a vector of vectors?
-    vector<vector<double>> pc_pc(d, vector<double>(d));
-    vector<vector<double>> bdz_w_bdz(d, vector<double>(d));
-    vector<vector<double>> bdz_w_s(d, vector<double>(mu));
+    mat pc_pc(d, d);
+    mat bdz_w_bdz(d, d);
 
     // Internal strategy parameters
     // TODO: understand better what each of these do and separate and comment them
-    vector<double> pc(d, 0.);
-    vector<double> ps(d, 0.);
+    vec pc(d);
+    vec ps(d);
     double eigeneval = 0.;
     double hsig = 0.;
     double ps_norm = 0.;
-    vector<double> arfitness(lambda);
+    vec arfitness(lambda);
     double counteval = 0.;
 
     // Diagnostics
@@ -239,25 +203,24 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         iter += 1;
 
         // Updating B*D (it gets used multiple times in the next loop)
-        for (int i = 0; i < d; i++){
-            for (int j = 0; j < d; j++){
-                BD[i][j] = 0.;
-                for (int k = 0; k < d; k++){
-                    BD[i][j] += B[i][k]*D[k][j];
-                }
-            }
-        }
+        BD = B * D;   
         
         // Sampling input points and evaluating them
         for (int k = 0; k < lambda; k++){
-            generate(arz[k].begin(), arz[k].end(), norm_gen);
-            for (int i = 0; i < d; i++){
-                arx[k][i] = xmean[i] + sigma * inner_product(BD[i].begin(), BD[i].end(), begin(arz[k]), 0.);
-            }
-
-            arfitness[k] = f.value(arx[k]);
-            counteval += 1;
+            generate(arz.col(k).begin(), arz.col(k).end(), norm_gen);
         }
+
+        arx = sigma * BD * arz;
+        arx.colwise() += xmean;
+
+        for (int i = 0; i < lambda; i++){
+            // TODO: eigen update
+            for (int j = 0; j < d; j++){
+                tmpvec[j] = arx(j, i);
+            }
+            arfitness(i) = f.value(tmpvec);
+            counteval += 1;
+        } 
 
         // Sorting by fitness
         sort_according_to_vec(arz, arfitness);
@@ -266,15 +229,23 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         if (iter < 10){
             cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
             for (int i = 0; i < lambda; i++){
-                cout << f.value(arx[i]) << endl;
+                // TODO: eigen update
+                for (int j = 0; j < d; j++){
+                    tmpvec[j] = arx(j, i);
+                }
+                cout << f.value(tmpvec) << endl;
             }
         }
 
         // Saving diagnostics
-        history.emplace_back(f.error(arx[0]));
-        if (gbest_val < best_possible || f.value(arx[0]) < gbest_val){
-            gbest_pos = arx[0];
-            gbest_val = f.value(arx[0]);
+        // TODO: eigen update
+        for (int j = 0; j < d; j++){
+            tmpvec[j] = arx(j, 0);
+        }
+        history.emplace_back(f.error(tmpvec));
+        if (gbest_val < best_possible || f.value(tmpvec) < gbest_val){
+            gbest_pos = tmpvec;
+            gbest_val = f.value(tmpvec);
         }
 
         /************************************************************************************************************************
@@ -282,47 +253,22 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         ************************************************************************************************************************/
         
         // Computing weighted means
-        xmean = vector<double>(d, 0.);
-        zmean = vector<double>(d, 0.);
-        for (int i = 0; i < mu; i++){
-            auto scaled_prod = [i, &weights](double a, double b){return a + weights[i] * b;};
-
-            transform(xmean.begin(), xmean.end(), arx[i].begin(), xmean.begin(), scaled_prod);
-            transform(zmean.begin(), zmean.end(), arz[i].begin(), zmean.begin(), scaled_prod);
-        }
+        zmean = arz * weights.asDiagonal();
+        xmean = arx * weights.asDiagonal();
 
         // Updating evolution paths
-        for (int i = 0; i < d; i++){
-            ps[i] = (1 - cs) * ps[i] + (sqrt(cs * (2 - cs) * mueff)) * inner_product(B[i].begin(), B[i].end(), zmean.begin(), 0.);
-        } 
+        ps = (1 - cs) * ps + (sqrt(cs * (2 - cs) * mueff)) * B * zmean;
 
-        ps_norm = sqrt(inner_product(ps.begin(), ps.end(), ps.begin(), 0.));
-        hsig  = ps_norm/(sqrt(1 - pow((1 - cs), 2. * counteval / lambda)) * chiN) < 1.4 + 2/(d+1);
+        hsig  = ps.norm()/(sqrt(1 - pow((1 - cs), 2. * counteval / lambda)) * chiN) < 1.4 + 2/(d+1);
 
-        for (int i = 0; i < d; i++){
-            pc[i] = (1 - cc) * pc[i] + hsig * (sqrt(cc * (2 - cc) * mueff)) * inner_product(BD[i].begin(), BD[i].end(), zmean.begin(), 0.);
-        }
+        pc = (1 - cc) * pc + hsig * (sqrt(cc * (2 - cc) * mueff)) * BD * zmean;
 
-        // Creating low-rank matrices for covariance update
-        for (int i = 0; i < d; i++){
-            for (int j = 0; j < mu; j++){
-                bdz_w_s[i][j] = inner_product(BD[i].begin(), BD[i].end(), arz[j].begin(), 0.) * sqrt(weights[j]);
-                }
-            }
-
-        for (int i = 0; i < d; i++){
-            for (int j = 0; j < d; j++){
-                pc_pc[i][j] = pc[i] * pc[j];
-                bdz_w_bdz[i][j] = inner_product(bdz_w_s[i].begin(), bdz_w_s[i].end(), bdz_w_s[j].begin(), 0.0);
-            }
-        }
+        // Preparing low-rank matrices for update of C
+        pc_pc = pc * pc.transpose();
+        bdz_w_bdz = BD * arz * weights * arz.transpose() * BD.transpose();
 
         // Updating covariance matrix C
-        for (int i = 0; i < d; i++){
-            for (int j = 0; j < d; j++){
-                C[i][j] = (1.-c1-cmu) * C[i][j] + c1 * (pc_pc[i][j] + (1.-hsig) * cc * (2.-cc) * C[i][j] + cmu * bdz_w_bdz[i][j]);
-            }
-        }
+        C = (1.-c1-cmu) * C + c1 * (pc_pc + (1.-hsig) * cc * (2.-cc) * C + cmu * bdz_w_bdz);
 
         // Updating step-size sigma
         sigma = sigma * exp((cs/damps) * (ps_norm/chiN - 1));
@@ -330,19 +276,14 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         // Enforcing symmetry of C for numerical stability 
         if (counteval - eigeneval > lambda / ((counteval + cmu) * 10 * d)){
             eigeneval = counteval;
-            for (int i = 1; i < d; i++){
-                for (int j = 0; j < i; j++){
-                    C[i][j] = C[(d-1) - i][(d-1) - j];
-                }
-            }
 
-            // Eigendecomposition of C
-            compute_eigenpairs(d, C, D, B);
+            // Eigendecomposition of C (using self-adjoint view)
+            compute_eigenpairs(d, C.selfadjointView<Eigen::Upper>(), D, B);
         }
 
         sort(arfitness.begin(), arfitness.end());
 
-        if (gbest_val == arfitness[ceil(0.7 * lambda)]){
+        if (gbest_val == arfitness.coeffRef(ceil(0.7 * lambda))){
             sigma = sigma * exp(0.2 + cs/damps);
             cout << "Warning: flat fitness, consider reformulating the objective" << endl;
         }
