@@ -8,12 +8,13 @@ LINK.o := $(LINK.cc) # Use C++ linker.
 
 DEPEND = make.dep
 
-# Define both executables
-EXEC_SERIAL = main_serial
-EXEC_PARALLEL = main_parallel
+# Define executables
+EXEC_SERIAL = main_serial.out
+EXEC_PARALLEL = main_parallel.out
+EXEC_RCGA_PARALLEL = main_rcga_parallel.out
 
 # Common source files (excluding main files and algorithm implementations)
-COMMON_SRCS := $(filter-out main_serial.cpp main_parallel.cpp pso_serial.cpp pso_mpi.cpp, $(wildcard *.cpp))
+COMMON_SRCS := $(filter-out main_serial.cpp main_parallel.cpp main_rcga_parallel.cpp pso_serial.cpp pso_mpi.cpp RealCodedGA_parallel.cpp, $(wildcard *.cpp))
 COMMON_OBJS = $(COMMON_SRCS:.cpp=.o)
 
 # Source files for serial version
@@ -24,18 +25,28 @@ SERIAL_OBJS = $(SERIAL_SRCS:.cpp=.o)
 PARALLEL_SRCS = $(COMMON_SRCS) main_parallel.cpp pso_mpi.cpp
 PARALLEL_OBJS = $(PARALLEL_SRCS:.cpp=.o)
 
-.PHONY = all serial parallel clean distclean $(DEPEND)
+# Source files for RCGA parallel version
+RCGA_PARALLEL_SRCS = $(COMMON_SRCS) main_rcga_parallel.cpp RealCodedGA_parallel.cpp
+RCGA_PARALLEL_OBJS = $(RCGA_PARALLEL_SRCS:.cpp=.o)
 
-all: $(DEPEND) serial parallel
+# We use a colon after .PHONY. to rename the aliases to avoid clashing with filenames
+.PHONY: all build_serial build_parallel build_rcga clean distclean $(DEPEND)
 
-serial: $(EXEC_SERIAL)
+all: $(DEPEND) build_serial build_parallel build_rcga
 
-parallel: $(EXEC_PARALLEL)
+build_serial: $(EXEC_SERIAL)
+
+build_parallel: $(EXEC_PARALLEL)
+
+build_rcga: $(EXEC_RCGA_PARALLEL)
 
 $(EXEC_SERIAL): $(SERIAL_OBJS)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $^ $(LDLIBS)
 
 $(EXEC_PARALLEL): $(PARALLEL_OBJS)
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $^ $(LDLIBS)
+
+$(EXEC_RCGA_PARALLEL): $(RCGA_PARALLEL_OBJS)
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $^ $(LDLIBS)
 
 %.o: %.cpp
@@ -46,7 +57,7 @@ clean:
 	$(RM) *.o
 
 distclean: clean
-	$(RM) $(EXEC_SERIAL) $(EXEC_PARALLEL)
+	$(RM) $(EXEC_SERIAL) $(EXEC_PARALLEL) $(EXEC_RCGA_PARALLEL)
 	$(RM) *.csv *.out *.bak *~ run_parameters.json
 
 $(DEPEND): $(wildcard *.cpp)
