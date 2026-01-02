@@ -24,4 +24,13 @@ OutputObject rcga_mpi(
     int sync_interval
 );
 
+// Main function to run the Real-Coded Genetic Algorithm (Serial Version)
+OutputObject rcga_serial(
+    const TestFunction& f,
+    const StopCriterion& stop,
+    double eta_c,
+    double eta_m,
+    int population_size
+);
+
 #endif // REAL_CODED_GA_HPP

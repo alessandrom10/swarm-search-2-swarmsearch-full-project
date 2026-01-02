@@ -110,13 +110,13 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
     } local_min, global_min;
 
     while (!stop.should_stop(iter, f.error(global_best.chromosome))) {
-        // --- SELECTION ---
+        // Selection
         std::vector<Individual> parents;
         for (int i = 0; i < population_size; ++i) {
             parents.push_back(binaryTournamentSelection(population, gen));
         }
         
-        // --- CROSSOVER & MUTATION ---
+        // Crossover and mutation
         std::vector<Individual> offspring;
         for (int i = 0; i < population_size; i += 2) {
             std::vector<Individual> children = simulatedBinaryCrossover(parents[i], parents[i+1], eta_c, gen);
@@ -128,7 +128,7 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
             offspring.push_back(children[1]);
         }
         
-        // --- SURVIVAL ((mu + lambda) elitism) ---
+        // SURVIVAL ((mu + lambda) elitism)
         std::vector<Individual> combined_population = population;
         combined_population.insert(combined_population.end(), offspring.begin(), offspring.end());
         
@@ -141,7 +141,7 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
 
         local_best = get_best_individual(population);
 
-        // --- MPI SYNCHRONIZATION ---
+        // MPI syncronization
         if (iter > 0 && iter % sync_interval == 0) {
             local_min.fitness = local_best.fitness;
             local_min.rank = rank;
