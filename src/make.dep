@@ -1,6 +1,4 @@
-functions.o: functions.cpp interfaces.hpp
-interfaces.o: interfaces.cpp interfaces.hpp
-main_cma_es_serial.o: main_cma_es_serial.cpp interfaces.hpp matrix.hpp \
+cmaes_serial.o: cmaes_serial.cpp interfaces.hpp matrix.hpp \
  /usr/include/eigen3/Eigen/Dense /usr/include/eigen3/Eigen/Core \
  /usr/include/eigen3/Eigen/src/Core/util/DisableStupidWarnings.h \
  /usr/include/eigen3/Eigen/src/Core/util/Macros.h \
@@ -187,6 +185,8 @@ main_cma_es_serial.o: main_cma_es_serial.cpp interfaces.hpp matrix.hpp \
  /usr/include/eigen3/Eigen/src/Eigenvalues/GeneralizedEigenSolver.h \
  /usr/include/eigen3/Eigen/src/Eigenvalues/./RealQZ.h \
  /usr/include/eigen3/Eigen/src/Eigenvalues/MatrixBaseEigenvalues.h
+functions.o: functions.cpp interfaces.hpp
+interfaces.o: interfaces.cpp interfaces.hpp
 main_parallel.o: main_parallel.cpp functions.cpp interfaces.hpp \
  methods.hpp /usr/lib/x86_64-linux-gnu/openmpi/include/mpi.h \
  /usr/lib/x86_64-linux-gnu/openmpi/include/mpi_portable_platform.h \

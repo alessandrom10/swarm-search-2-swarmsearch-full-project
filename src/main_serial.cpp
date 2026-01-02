@@ -146,27 +146,27 @@ int main(int argc, char *argv[]) {
   };
 
   // List of functions to execute (maintaining the previous order)
-  std::vector<std::string> function_names = {/*"Sphere",
-                                             "Ellipsoid",
+  std::vector<std::string> function_names = {"Sphere",
+                                             /*"Ellipsoid",
                                              "SumOfDiffPowers",
                                               "DropWave",
                                              "Weierstrass",
                                              "Alpine1",
-                                             "Ackley",*/
-                                             "Griewank",/*
+                                             "Ackley",
+                                             "Griewank",
                                              "Rastrigin",
                                              "HappyCat",
                                              "HGBat",
-                                             "Rosenbrock",
+                                             "Rosenbrock"
                                              "HighCondElliptic",
                                              "Discus",
                                              "BentCigar",
                                              "PermdbFunc",
                                              "Schafferf7Func",
                                              "ExpSchafferF6",
-                                             "RotatedHyper",*/
+                                             "RotatedHyper",
                                              "Schwefel"
-                                             /*"SumOfDifferentPowers2",
+                                             "SumOfDifferentPowers2",
                                              "XinSheYang1",
                                              "Schwefel221",
                                              "Schwefel222",
@@ -179,9 +179,9 @@ int main(int argc, char *argv[]) {
   // Run the solver
   for (const auto &name : function_names) {
     auto f_ptr = factory[name](dim);
-    OutputObject result = pso_serial(*f_ptr, dim, stop_criterion, n_points);
+    OutputObject result = cmaes_serial(*f_ptr, dim, stop_criterion, n_points);
     result.terminal_info();
-    result.output_to_file();
+    // result.output_to_file();
   }
 
   std::cout << "\nAll tests completed successfully." << std::endl;
