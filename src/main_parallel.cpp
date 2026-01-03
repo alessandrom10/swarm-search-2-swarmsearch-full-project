@@ -198,6 +198,7 @@ int main(int argc, char **argv)
       result.output_to_file();
     }
   }
+  
 
   MPI_Finalize();
   return 0;

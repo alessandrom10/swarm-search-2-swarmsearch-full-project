@@ -129,7 +129,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     vec xmean(d);
     
     // TODO: what is the best way of parallelizing this?
-    generate(xmean.begin(), xmean.end(), unif_gen);
+    generate(xmean.begin(), xmean.end(), unif_gen);    
 
     // Covariance matrix and decomposition matrices
     // TODO: is there a more efficient data structure than a vector of vectors?
@@ -198,7 +198,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
             }
             cout << "sigma is: " << sigma << endl;
         }
-            */
+    */
 
         // Updating B*D (it gets used multiple times in the next loop)
         BD = B * D;   

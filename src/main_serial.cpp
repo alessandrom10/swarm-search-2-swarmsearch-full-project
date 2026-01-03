@@ -146,8 +146,8 @@ int main(int argc, char *argv[]) {
   };
 
   // List of functions to execute (maintaining the previous order)
-  std::vector<std::string> function_names = {/*"Sphere",
-                                             "Ellipsoid",
+  std::vector<std::string> function_names = {"Sphere",
+                                             /*"Ellipsoid",
                                              "SumOfDiffPowers",
                                               "DropWave",
                                              "Weierstrass",
@@ -157,9 +157,9 @@ int main(int argc, char *argv[]) {
                                              "Rastrigin",
                                              "HappyCat",
                                              "HGBat",
-                                             "Rosenbrock"*/
+                                             "Rosenbrock"
                                              "HighCondElliptic",
-                                             /*"Discus",
+                                             "Discus",
                                              "BentCigar",
                                              "PermdbFunc",
                                              "Schafferf7Func",
