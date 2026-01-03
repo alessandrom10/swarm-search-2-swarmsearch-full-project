@@ -70,43 +70,6 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     auto norm_gen = [&rd_engine, &norm](){
         return norm(rd_engine);
     };
-
-    // TESTING RNG
-    /*
-    vector<double> rng_test(10000);
-    vector<double> hist(8, 0);
-    for (int i = 0; i < 10000; i++){
-        rng_test[i] = norm_gen();
-        cout <<  rng_test[i] << endl;
-
-        // Histogram
-        if (rng_test[i] < -3) {
-            hist[0] += 1;
-        } else if (rng_test[i] >= -3 && rng_test[i] < -2){
-            hist[1] += 1;
-        }  else if (rng_test[i] >= -2 && rng_test[i] < -1){
-            hist[2] += 1;
-        } else if (rng_test[i] >= -1 && rng_test[i] < 0){
-            hist[3] += 1;
-        } else if (rng_test[i] >= 0 && rng_test[i] < 1){
-            hist[4] += 1;
-        } else if (rng_test[i] >= 1 && rng_test[i] < 2){
-            hist[5] += 1;
-        }
-         else if (rng_test[i] >= 2 && rng_test[i] < 3){
-            hist[5] += 1;
-        } else if (rng_test[i] >3){
-            hist[7] += 1;
-        }
-    }
-
-    for (int i = 0; i < 8; i++){
-        for (int j = 0; j < ceil(hist[i] / 500); j++){
-            cout << "-" ;
-        }
-        cout << endl;
-    }
-    */
     
     /************************************************************************************************************************
      * 2. CONSTANT VALUES/HYPERPARAMETERS
@@ -127,7 +90,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     // Points' weights (normalized)
     vec weights(mu);
     for (int i = 0; i < mu; i++){
-        weights(i) = log(mu + 0.5) - log(i+1.);
+        weights(i) = log(lambda/2 + 0.5) - log(i+1.);
     }
 
     weights.normalize();
@@ -140,8 +103,8 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     double cc = (4. + mueff/d) / (d + 4. + 2*mueff/d);
     double cs = (mueff + 2.) / (d + mueff + 5.);
     double c1 = 2./(pow((d+1.3), 2) + mueff);
-    double cmu = min(1-c1, 2*(mueff-2.+1./mueff));
-    double damps = 1. + 2.*max(0., (sqrt((mueff-1.)/(d+1.)) - 1.)) + cs;
+    double cmu = min(1-c1, 2*(mueff-2.+1./mueff)/(pow(d+2, 2) + 2*mueff/2));
+    double damps = 1. + 2.*max(0., sqrt((mueff-1.)/(d+1.)) - 1.) + cs;
     double chiN = sqrt(d) * (1-1/(4*d) + 1/(21*pow(d, 2)));
 
     /************************************************************************************************************************
@@ -154,6 +117,8 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     // Random gaussian and input points
     mat arz(d, lambda);
     mat arx(d, lambda);
+    mat arz_rel(d, mu);
+    mat arx_rel(d, mu);
 
     // Random gaussian and input means
     vec zmean(d);
@@ -168,6 +133,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     mat D(d, d);
     mat BD(d, d);
     mat C(d, d);
+    mat C_adj(d, d);
 
     B.setIdentity();
     D.setIdentity();
@@ -181,8 +147,8 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
 
     // Internal strategy parameters
     // TODO: understand better what each of these do and separate and comment them
-    vec pc(d);
-    vec ps(d);
+    vec pc = vec::Zero(d);
+    vec ps = vec::Zero(d);
     double eigeneval = 0.;
     double hsig = 0.;
     double ps_norm = 0.;
@@ -200,7 +166,28 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
      * 4. INPUT SAMPLING AND FUNCTION EVALUATION
      ************************************************************************************************************************/
     while (iter == 0 || (iter > 0 && !stop.should_stop(iter, f.error(gbest_pos)))){
-        iter += 1;
+         /************************************************************************************************************************
+         * DIAGNOSTICS
+         ************************************************************************************************************************/
+        if (iter < 10){
+            cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
+            cout << "xmean is: " << endl;
+            for (int i = 0; i < d; i++){
+                cout << xmean(i) << endl;
+            }
+            cout << "D is: " << endl;
+            for (int i = 0; i < d; i++){
+                cout << D(i, i) << endl;
+            }
+            cout << "B is: " << endl;
+            for (int i = 0; i < d; i++){
+                for (int j = 0; j < d; j++){
+                    cout << B(i, j) << " ";
+                }
+                cout << endl;
+            }
+            cout << "sigma is: " << sigma << endl;
+        }
 
         // Updating B*D (it gets used multiple times in the next loop)
         BD = B * D;   
@@ -226,14 +213,17 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         sort_according_to_vec(arz, arfitness);
         sort_according_to_vec(arx, arfitness);
 
+        arz_rel = arz(Eigen::all, Eigen::seqN(0, mu));
+        arx_rel = arx(Eigen::all, Eigen::seqN(0, mu));
+
         if (iter < 10){
-            cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
+            //cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
             for (int i = 0; i < lambda; i++){
                 // TODO: eigen update
                 for (int j = 0; j < d; j++){
                     tmpvec[j] = arx(j, i);
                 }
-                cout << f.value(tmpvec) << endl;
+                //cout << f.value(tmpvec) << endl;
             }
         }
 
@@ -253,8 +243,8 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         ************************************************************************************************************************/
         
         // Computing weighted means
-        zmean = arz * weights.asDiagonal();
-        xmean = arx * weights.asDiagonal();
+        zmean = arz_rel * weights;
+        xmean = arx_rel * weights;
 
         // Updating evolution paths
         ps = (1 - cs) * ps + (sqrt(cs * (2 - cs) * mueff)) * B * zmean;
@@ -265,7 +255,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
 
         // Preparing low-rank matrices for update of C
         pc_pc = pc * pc.transpose();
-        bdz_w_bdz = BD * arz * weights * arz.transpose() * BD.transpose();
+        bdz_w_bdz = BD * arz_rel * weights.asDiagonal() * arz_rel.transpose() * BD.transpose();
 
         // Updating covariance matrix C
         C = (1.-c1-cmu) * C + c1 * (pc_pc + (1.-hsig) * cc * (2.-cc) * C + cmu * bdz_w_bdz);
@@ -274,11 +264,13 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         sigma = sigma * exp((cs/damps) * (ps_norm/chiN - 1));
 
         // Enforcing symmetry of C for numerical stability 
-        if (counteval - eigeneval > lambda / ((counteval + cmu) * 10 * d)){
+        if (counteval - eigeneval > lambda / ((c1 + cmu) * 10 * d)){
             eigeneval = counteval;
 
+            C_adj = C.selfadjointView<Eigen::Upper>();
+
             // Eigendecomposition of C (using self-adjoint view)
-            compute_eigenpairs(d, C.selfadjointView<Eigen::Upper>(), D, B);
+            compute_eigenpairs(d, C_adj, D, B);
         }
 
         sort(arfitness.begin(), arfitness.end());
@@ -288,6 +280,8 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
             cout << "Warning: flat fitness, consider reformulating the objective" << endl;
         }
 
+        // Updating iteration count
+        iter += 1;
     }
     
     /************************************************************************************************************************
