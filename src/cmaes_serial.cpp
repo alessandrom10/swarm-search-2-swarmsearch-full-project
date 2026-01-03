@@ -13,13 +13,13 @@ using vec = Eigen::VectorXd;
  ************************************************************************************************************************/
 
 // TODO: do this with lapack
-// TODO: maybe it is better to pass B and D directly?
 void compute_eigenpairs(const int n, const mat &C, mat &D, mat &B){
     // TODO: if eigen is kept, profile this bit - how many times am I computing the eigendecomposition?
     Eigen::SelfAdjointEigenSolver<mat> eigensolver(C);
     
     B = eigensolver.eigenvectors();        
     D.diagonal() = eigensolver.eigenvalues();
+    D = D.cwiseSqrt();
 
     return;
 }
@@ -50,7 +50,6 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     // TODO: initialize things with transform/generate/algorithm
     // TODO: make for loops more C++
     // TODO: decide which kind of matrix representation is optimal
-    // TODO: decide whether to leave lambda or to use another one
     // TODO: if I leave normal loops, at least I should use size_t
     // TODO: consider rowmajor/columnmajor ordering for performance, and also alignment issues
     // TODO: reimplement test functions with eigen datatypes
@@ -79,10 +78,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     double sigma = 0.5;
 
     // Number of points drawn per sampling round
-    // There is a suggested fixed value of this, although I currently take it
-    // from program inputs
     int lambda = 4 + floor(3*log(d));
-    //int lambda = n_points;
 
     // Number of points considered per sampling round
     int mu = floor(lambda/2);
@@ -93,10 +89,10 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         weights(i) = log(lambda/2 + 0.5) - log(i+1.);
     }
 
-    weights.normalize();
+    weights /= weights.sum();
 
     // Variance - effective size of mu
-    double mueff = pow(weights.sum(), 2)/weights.squaredNorm();
+    double mueff = 1./weights.squaredNorm();
 
     // Strategy parameter setting: adaptation
     // TODO: understand better what each of these do and separate and comment them
@@ -151,7 +147,6 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     vec ps = vec::Zero(d);
     double eigeneval = 0.;
     double hsig = 0.;
-    double ps_norm = 0.;
     vec arfitness(lambda);
     double counteval = 0.;
 
@@ -169,7 +164,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
          /************************************************************************************************************************
          * DIAGNOSTICS
          ************************************************************************************************************************/
-        if (iter < 10){
+         /*If (iter % 100 == 0){
             cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
             cout << "xmean is: " << endl;
             for (int i = 0; i < d; i++){
@@ -188,6 +183,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
             }
             cout << "sigma is: " << sigma << endl;
         }
+            */
 
         // Updating B*D (it gets used multiple times in the next loop)
         BD = B * D;   
@@ -216,7 +212,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         arz_rel = arz(Eigen::all, Eigen::seqN(0, mu));
         arx_rel = arx(Eigen::all, Eigen::seqN(0, mu));
 
-        if (iter < 10){
+        if (iter < 30){
             //cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
             for (int i = 0; i < lambda; i++){
                 // TODO: eigen update
@@ -258,10 +254,10 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         bdz_w_bdz = BD * arz_rel * weights.asDiagonal() * arz_rel.transpose() * BD.transpose();
 
         // Updating covariance matrix C
-        C = (1.-c1-cmu) * C + c1 * (pc_pc + (1.-hsig) * cc * (2.-cc) * C + cmu * bdz_w_bdz);
+        C = (1.-c1-cmu) * C + c1 * (pc_pc + (1.-hsig) * cc * (2.-cc) * C ) + cmu * bdz_w_bdz;
 
         // Updating step-size sigma
-        sigma = sigma * exp((cs/damps) * (ps_norm/chiN - 1));
+        sigma = sigma * exp((cs/damps) * (ps.norm()/chiN - 1));
 
         // Enforcing symmetry of C for numerical stability 
         if (counteval - eigeneval > lambda / ((c1 + cmu) * 10 * d)){
@@ -271,6 +267,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
 
             // Eigendecomposition of C (using self-adjoint view)
             compute_eigenpairs(d, C_adj, D, B);
+
         }
 
         sort(arfitness.begin(), arfitness.end());
@@ -287,8 +284,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     /************************************************************************************************************************
      * 6. OUTPUT WRAPPING
      ************************************************************************************************************************/
-    
-     auto end_time = chrono::high_resolution_clock::now();
+    auto end_time = chrono::high_resolution_clock::now();
     chrono::duration<double> elapsed = end_time - start_time;
 
     // Construct output structure
