@@ -152,15 +152,15 @@ int main(int argc, char **argv)
   };
 
   // List of functions to execute (maintaining the previous order)
-  std::vector<std::string> function_names = {/*"Sphere",
-                                             "Ellipsoid",
+  std::vector<std::string> function_names = {"Sphere",
+                                             /*"Ellipsoid",
                                              "SumOfDiffPowers"
                                              "DropWave",
                                              "Weierstrass",
                                              "Alpine1",
-                                             "Ackley",*/
+                                             "Ackley",
                                              "Griewank",
-                                             /*"Rastrigin",
+                                             "Rastrigin",
                                              "HappyCat",
                                              "HGBat",
                                              "Rosenbrock",
@@ -170,9 +170,9 @@ int main(int argc, char **argv)
                                              "PermdbFunc",
                                              "Schafferf7Func",
                                              "ExpSchafferF6",
-                                             "RotatedHyper",*/
+                                             "RotatedHyper",
                                              "Schwefel",
-                                             /*"SumOfDifferentPowers2",
+                                             "SumOfDifferentPowers2",
                                              "XinSheYang1",
                                              "Schwefel221",
                                              "Schwefel222",
@@ -191,7 +191,7 @@ int main(int argc, char **argv)
   for (const auto &name : function_names)
   {
     auto f_ptr = factory[name](dim);
-    OutputObject result = pso_mpi(*f_ptr, dim, stop, n_points);
+    OutputObject result = cmaes_mpi(*f_ptr, dim, stop, n_points);
     if (rank == 0)
     {
       result.terminal_info();

@@ -39,3 +39,7 @@
 
 # debug information files
 *.dwo
+
+# lcov-readable files
+*.gcda
+*.gcno

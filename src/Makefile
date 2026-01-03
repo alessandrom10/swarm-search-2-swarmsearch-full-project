@@ -48,7 +48,7 @@ clean:
 
 distclean: clean
 	$(RM) $(EXEC_SERIAL) $(EXEC_PARALLEL)
-	$(RM) *.csv *.out *.bak *~ run_parameters.json
+	$(RM) *.csv *.out *.bak *~ run_parameters.json *.gcda *.gcno
 
 $(DEPEND): $(wildcard *.cpp)
 	@$(RM) $(DEPEND)
