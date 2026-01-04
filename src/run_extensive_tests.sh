@@ -27,6 +27,8 @@
 #                         Default: "20.0"
 #   --eta_m_values <list> List of eta_m values for RCGA.
 #                         Default: "20.0"
+#   --cmaes_v             Implementation used for the parallel version of CMAES.
+#                         Default: "1"
 #   --n_cores <list>      List of numbers of cores to use. '1' means serial.
 #                         Default: "1 2 4"
 #   --functions <list>    List of functions to test, space-separated or "all".
@@ -44,6 +46,7 @@ MAX_ITERS="100"
 ERROR_TOLS="0.001"
 ETA_C_VALUES="20.0"
 ETA_M_VALUES="20.0"
+CMAES_V="1"
 N_CORES="1 2 4"
 FUNCTIONS="all"
 
@@ -65,6 +68,7 @@ while [[ $# -gt 0 ]]; do
         --error_tols) shift; ERROR_TOLS=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do ERROR_TOLS+="$1 "; shift; done;; 
         --eta_c_values) shift; ETA_C_VALUES=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do ETA_C_VALUES+="$1 "; shift; done;; 
         --eta_m_values) shift; ETA_M_VALUES=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do ETA_M_VALUES+="$1 "; shift; done;; 
+        --cmaes_v) shift; CMAES_V=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do CMAES_V+="$1 "; shift; done;; 
         --n_cores) shift; N_CORES=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do N_CORES+="$1 "; shift; done;; 
         --functions) shift; FUNCTIONS=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do FUNCTIONS+="$1,"; shift; done; FUNCTIONS=${FUNCTIONS%,};; 
         --help) show_help;; 
@@ -115,12 +119,14 @@ for dim_val in $DIMS; do
             for etol in $ERROR_TOLS; do
                 for etac in $ETA_C_VALUES; do
                     for etam in $ETA_M_VALUES; do
-                        for ncore in $N_CORES; do
-                            if ! $first_entry; then
-                                echo "," >> "$param_file"
-                            fi
-                            first_entry=false
-                            echo "  {\"dim\": $dim_val, \"n_points\": $npts, \"max_iter\": $maxit, \"error_tol\": $etol, \"eta_c\": $etac, \"eta_m\": $etam, \"n_cores\": $ncore}" >> "$param_file"
+                        for cmaes_v in $CMAES_V; do
+                            for ncore in $N_CORES; do
+                                if ! $first_entry; then
+                                    echo "," >> "$param_file"
+                                fi
+                                first_entry=false
+                                echo "  {\"dim\": $dim_val, \"n_points\": $npts, \"max_iter\": $maxit, \"error_tol\": $etol, \"eta_c\": $etac, \"eta_m\": $etam, \"cmaes_v\": $cmaes_v \"n_cores\": $ncore}" >> "$param_file"
+                            done
                         done
                     done
                 done
@@ -140,31 +146,33 @@ for algo in $algos_to_run; do
                 for etol in $ERROR_TOLS; do
                     for etac in $ETA_C_VALUES; do
                         for etam in $ETA_M_VALUES; do
-                            for ncore in $N_CORES; do
-                                for ((i=0; i<N_TESTS; i++)); do
-                                    echo "RUN $i: algo=$algo dim=$dim_val n_points=$npts max_iter=$maxit tol=$etol eta_c=$etac eta_m=$etam n_cores=$ncore"
+                            for cmaes_v in $CMAES_V; do
+                                for ncore in $N_CORES; do
+                                    for ((i=0; i<N_TESTS; i++)); do
+                                        echo "RUN $i: algo=$algo dim=$dim_val n_points=$npts max_iter=$maxit tol=$etol eta_c=$etac eta_m=$etam cmaes_v=$cmaes_v n_cores=$ncore"
 
-                                    if [[ "$ncore" -eq 1 ]]; then
-                                        # SERIAL
-                                        case "$algo" in
-                                            pso) ./main_pso_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$FUNCTIONS" ;; 
-                                            rcga) ./main_rcga_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$FUNCTIONS" ;; 
-                                            cmaes) echo "CMA-ES (serial) is not yet implemented."
- ;;
-                                            *) echo "Unknown algorithm: $algo"
- ;;
-                                        esac
-                                    else
-                                        # PARALLEL
-                                        case "$algo" in
-                                            pso) mpiexec -np "$ncore" ./main_pso_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$FUNCTIONS" ;; 
-                                            rcga) mpiexec -np "$ncore" ./main_rcga_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$FUNCTIONS" ;; 
-                                            cmaes) echo "CMA-ES (parallel) is not yet implemented."
- ;;
-                                            *) echo "Unknown algorithm: $algo"
- ;;
-                                        esac
-                                    fi
+                                        if [[ "$ncore" -eq 1 ]]; then
+                                            # SERIAL
+                                            case "$algo" in
+                                                pso) ./main_pso_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$FUNCTIONS" ;; 
+                                                rcga) ./main_rcga_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$FUNCTIONS" ;; 
+                                                cmaes) ./main_cmaes_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$FUNCTIONS"
+    ;;
+                                                *) echo "Unknown algorithm: $algo"
+    ;;
+                                            esac
+                                        else
+                                            # PARALLEL
+                                            case "$algo" in
+                                                pso) mpiexec -np "$ncore" ./main_pso_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$FUNCTIONS" ;; 
+                                                rcga) mpiexec -np "$ncore" ./main_rcga_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$FUNCTIONS" ;; 
+                                                cmaes) mpiexec -np "$ncore" ./main_cmaes_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$cmaes_v" "$FUNCTIONS"
+    ;;
+                                                *) echo "Unknown algorithm: $algo"
+    ;;
+                                            esac
+                                        fi
+                                    done
                                 done
                             done
                         done

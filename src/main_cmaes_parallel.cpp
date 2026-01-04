@@ -10,15 +10,16 @@
 #include <unordered_map>
 #include <vector>
 #include <sstream>
+#include <optional>
 
 int main(int argc, char **argv)
 {
   // Gathering input parameters
 
-  if (argc < 6)
+  if (argc < 7)
   {
     std::cerr << "Usage: " << argv[0]
-              << " <dim> <n_points> <max_iter> <delta_x> <function_names>\n";
+              << " <dim> <n_points> <max_iter> <delta_x> <function_names> <cmaes_v>\n";
     std::cerr << "function_names: a comma-separated list of function names, or 'all'.\n";
     return 1;
   }
@@ -28,7 +29,8 @@ int main(int argc, char **argv)
   unsigned int n_points = atoi(argv[2]);
   unsigned int max_iter = atoi(argv[3]);
   double delta_x = atof(argv[4]);
-  std::string functions_str = argv[5];
+  std::string functions_str = argv[6];
+  int cmaes_v = atoi(argv[5]); // the version of cmaes to be used
   int size;
   MPI_Comm_size(MPI_COMM_WORLD, &size);
 
@@ -96,7 +98,7 @@ int main(int argc, char **argv)
       continue;
     }
     auto f_ptr = it->second(dim);
-    OutputObject result = cmaes_mpi(*f_ptr, dim, stop, n_points);
+    OutputObject result = cmaes_mpi(*f_ptr, dim, stop, n_points, cmaes_v);
     if (rank == 0)
     {
       result.terminal_info();
