@@ -88,6 +88,7 @@ void OutputObject::output_to_file(){
     // Creating and open a text file (and folders, if needed)
     std::filesystem::path save_dir =
         std::filesystem::path("tests") /
+        algorithm_name /
         function_name /
         std::to_string(x_best.size()) /
         std::to_string(n_points) /
