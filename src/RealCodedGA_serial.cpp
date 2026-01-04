@@ -138,6 +138,6 @@ OutputObject rcga_serial(const TestFunction& f, const StopCriterion& stop, doubl
     auto end_time = std::chrono::high_resolution_clock::now();
     std::chrono::duration<double> elapsed_time = end_time - start_time;
 
-    return OutputObject(f.function_name, f.dim, population_size, global_best.chromosome, f.get_true_solution(),
+    return OutputObject("rcga_serial", f.function_name, f.dim, population_size, global_best.chromosome, f.get_true_solution(),
                         global_best.fitness, conv_history, 1, elapsed_time.count(), iter, stop);
 }

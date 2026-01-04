@@ -173,6 +173,7 @@ OutputObject pso_serial(const TestFunction& f, int d, const StopCriterion& stop,
 
     // Construct output structure
     OutputObject out(
+        "pso_serial",             ///< Algorithm name
         f.get_name(),             ///< Function name
         d,                        ///< Dimensionality
         n_points,                 ///< Number of particles

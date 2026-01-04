@@ -182,6 +182,6 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
     MPI_Bcast(final_best_chrom.data(), f.dim, MPI_DOUBLE, global_min.rank, MPI_COMM_WORLD);
     double final_fitness = f.value(final_best_chrom);
     
-    return OutputObject(f.function_name, f.dim, population_size * num_procs, final_best_chrom, f.get_true_solution(),
+    return OutputObject("rcga_mpi", f.function_name, f.dim, population_size * num_procs, final_best_chrom, f.get_true_solution(),
                         final_fitness, conv_history, num_procs, end_time - start_time, iter, stop);
 }
