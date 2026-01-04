@@ -100,13 +100,13 @@ OutputObject rcga_serial(const TestFunction& f, const StopCriterion& stop, doubl
     auto start_time = std::chrono::high_resolution_clock::now();
 
     while (!stop.should_stop(iter, f.error(global_best.chromosome))) {
-        // --- SELECTION ---
+        // SELECTION
         std::vector<Individual> parents;
         for (int i = 0; i < population_size; ++i) {
             parents.push_back(binaryTournamentSelection(population, gen));
         }
         
-        // --- CROSSOVER & MUTATION ---
+        // CROSSOVER & MUTATION
         std::vector<Individual> offspring;
         for (int i = 0; i < population_size; i += 2) {
             std::vector<Individual> children = simulatedBinaryCrossover(parents[i], parents[i+1], eta_c, gen);
@@ -118,7 +118,7 @@ OutputObject rcga_serial(const TestFunction& f, const StopCriterion& stop, doubl
             offspring.push_back(children[1]);
         }
         
-        // --- SURVIVAL ((mu + lambda) elitism) ---
+        // SURVIVAL ((mu + lambda) elitism)
         std::vector<Individual> combined_population = population;
         combined_population.insert(combined_population.end(), offspring.begin(), offspring.end());
         

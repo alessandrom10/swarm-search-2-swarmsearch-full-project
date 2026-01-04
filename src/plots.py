@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
 
-# --- Configuration ---
+# Configuration
 # These should match the settings in run_extensive_tests.sh
 # and the output structure of the C++ programs.
 BASE_DIR = 'tests'
@@ -14,7 +14,7 @@ RUNS_PER_CASE = 5 # Should be same as --n_tests
 ALGORITHMS = ['pso', 'rcga'] # 'cmaes' will be added later.
 FUNCTIONS = ['Schwefel', 'Griewank'] # Add more if needed
 
-# --- Data Loading ---
+# Data Loading
 
 def load_data():
     """
@@ -83,7 +83,7 @@ def load_data():
 
     return pd.concat(all_results, ignore_index=True)
 
-# --- Plotting Functions ---
+# Plotting Functions
 
 def plot_scalability(df):
     """Plots execution time vs. number of cores."""
@@ -182,7 +182,7 @@ def plot_performance_comparison(df):
         plt.savefig(f'exec_time_{func}_dim{dim}_npts{n_points}.png')
         plt.close()
 
-# --- Main ---
+# Main
 
 def main():
     """Main function to load data and generate all plots."""

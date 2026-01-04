@@ -33,7 +33,7 @@
 #
 # -----------------------------------------------------------------------------
 
-# --- Default Parameters ---
+# Default Parameters
 ALGORITHMS="all"
 N_TESTS=5
 DIMS="3 4"
@@ -44,14 +44,14 @@ ETA_C_VALUES="20.0"
 ETA_M_VALUES="20.0"
 N_CORES="1 2 4"
 
-# --- Function Definitions ---
+# Function Definitions
 
 show_help() {
     grep -E '^# ?' "$0" | cut -c3-
     exit 0
 }
 
-# --- Argument Parsing ---
+# Argument Parsing
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --algorithms) ALGORITHMS="$2"; shift 2;;
@@ -77,7 +77,7 @@ else
     algos_to_run=$ALGORITHMS
 fi
 
-# --- Main Execution ---
+# Main Execution
 
 # 1. Clean up previous runs and build executables
 echo "=== Building executables ==="
@@ -133,7 +133,7 @@ for algo in $algos_to_run; do
                                     echo "RUN $i: algo=$algo dim=$dim_val n_points=$npts max_iter=$maxit tol=$etol eta_c=$etac eta_m=$etam n_cores=$ncore"
 
                                     if [[ "$ncore" -eq 1 ]]; then
-                                        # --- SERIAL ---
+                                        # SERIAL
                                         case "$algo" in
                                             pso) ./main_pso_serial.out "$dim_val" "$npts" "$maxit" "$etol" ;;
                                             rcga) ./main_rcga_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" ;;
@@ -141,7 +141,7 @@ for algo in $algos_to_run; do
                                             *) echo "Unknown algorithm: $algo" ;;
                                         esac
                                     else
-                                        # --- PARALLEL ---
+                                        # PARALLEL
                                         case "$algo" in
                                             pso) mpiexec -np "$ncore" ./main_pso_parallel.out "$dim_val" "$npts" "$maxit" "$etol" ;;
                                             rcga) mpiexec -np "$ncore" ./main_rcga_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" ;;
