@@ -86,7 +86,8 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     double sigma = 0.5;
 
     // Number of points drawn per sampling round
-    int lambda = 4 + floor(3*log(d));
+    // int lambda = 4 + floor(3*log(d));
+    int lambda = n_points;
 
     // Number of points considered per sampling round
     int mu = floor(lambda/2);

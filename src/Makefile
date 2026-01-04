@@ -3,8 +3,8 @@
 CXX       = mpic++
 CXXFLAGS ?= -std=c++17
 # TODO: remove debugging flags
-CPPFLAGS ?= -O0 -ggdb -Wall -pedantic -I. -I/usr/include/eigen3
-LDLIBS   ?= 
+CPPFLAGS ?= -O0 -ggdb -Wall -pedantic -I. -I/usr/include/eigen3 
+LDLIBS   ?= -llapacke -lopenblas
 LINK.o := $(LINK.cc) # Use C++ linker.
 
 DEPEND = make.dep
@@ -14,7 +14,7 @@ EXEC_SERIAL = main_serial
 EXEC_PARALLEL = main_parallel
 
 # Common source files (excluding main files and algorithm implementations)
-COMMON_SRCS := $(filter-out main_serial.cpp main_parallel.cpp pso_serial.cpp pso_mpi.cpp cmaes_serial.cpp, $(wildcard *.cpp))
+COMMON_SRCS := $(filter-out main_serial.cpp main_parallel.cpp pso_serial.cpp pso_mpi.cpp cmaes_serial.cpp cmaes_mpi.cpp, $(wildcard *.cpp))
 COMMON_OBJS = $(COMMON_SRCS:.cpp=.o)
 
 # Source files for serial version
@@ -22,7 +22,7 @@ SERIAL_SRCS = $(COMMON_SRCS) main_serial.cpp pso_serial.cpp cmaes_serial.cpp
 SERIAL_OBJS = $(SERIAL_SRCS:.cpp=.o)
 
 # Source files for parallel version  
-PARALLEL_SRCS = $(COMMON_SRCS) main_parallel.cpp pso_mpi.cpp
+PARALLEL_SRCS = $(COMMON_SRCS) main_parallel.cpp pso_mpi.cpp cmaes_mpi.cpp
 PARALLEL_OBJS = $(PARALLEL_SRCS:.cpp=.o)
 
 .PHONY = all serial parallel clean distclean $(DEPEND)

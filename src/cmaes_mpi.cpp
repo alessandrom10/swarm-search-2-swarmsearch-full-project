@@ -7,6 +7,12 @@
 #include <format>
 #include <iostream>
 #include <mpi.h>
+extern "C" int openblas_get_num_threads();
+extern "C" void openblas_set_num_threads(int);
+
+extern "C" {
+  #include <lapacke.h>
+};
 
 using mat = Eigen::MatrixXd;
 using vec = Eigen::VectorXd;
@@ -16,17 +22,41 @@ using vec = Eigen::VectorXd;
  ************************************************************************************************************************/
 // TODO: do this with lapack
 // TODO MPI: should these functions change with parallelization?
-
-void compute_eigenpairs_mpi(const int n, const mat &C, mat &D, mat &B){
+void compute_eigenpairs_mpi(const int n, mat &C, mat &D, mat &B){
     // TODO: if eigen is kept, profile this bit - how many times am I computing the eigendecomposition?
-    Eigen::SelfAdjointEigenSolver<mat> eigensolver(C);
+    // Eigen::SelfAdjointEigenSolver<mat> eigensolver(C);
+    vec evals(n);
+
     
-    B = eigensolver.eigenvectors();        
-    D.diagonal() = eigensolver.eigenvalues();
+    B = C;
+
+    // Column-major LAPACK call 
+    lapack_int info = LAPACKE_dsyevd(
+        LAPACK_COL_MAJOR,
+        'V',     // compute eigenvalues + eigenvectors
+        'U',     // use upper triangle
+        (lapack_int)n,
+        B.data(),
+        (lapack_int)n,
+        evals.data()
+    );
+    
+    // cout << "OpenBLAS threads = " << openblas_get_num_threads() << endl;
+
+    
+    // B = eigensolver.eigenvectors();       
+    // Clamp eigenvalues to avoid sqrt of tiny negative values
+    const double eps = 1e-20;
+    for (int i = 0; i < n; ++i) {
+        if (!std::isfinite(evals[i]) || evals[i] < eps) evals[i] = eps;
+    } 
+    D.diagonal() = evals;
     D = D.cwiseSqrt();
 
     return;
 }
+
+
 
 void sort_according_to_vec_mpi(mat& to_be_ord, const vec& v){
     vector<size_t> idx(v.size());
@@ -49,6 +79,8 @@ void sort_according_to_vec_mpi(mat& to_be_ord, const vec& v){
 
 
 OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, int n_points) {
+    openblas_set_num_threads(1);
+
     // ------------------------------
     // TODO: add constexpr/const/double/unsigned qualifiers
     // TODO: initialize things with transform/generate/algorithm
@@ -69,7 +101,8 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
     MPI_Comm_size(MPI_COMM_WORLD, &size);
 
     // Number of points drawn per sampling round
-    int lambda = 4 + floor(3*log(d));
+    //int lambda = 4 + floor(3*log(d));
+    int lambda = n_points;
 
     int my_lambda = floor(lambda/size);
     if (rank < lambda % size){
