@@ -3,7 +3,7 @@
 CXX       = mpic++
 CXXFLAGS ?= -std=c++17
 # TODO: remove debugging flags
-CPPFLAGS ?= -O0 -ggdb -Wall -pedantic -I. -I/usr/include/eigen3 
+CPPFLAGS ?= -O3 -Wall -pedantic -I. -I/usr/include/eigen3 
 LDLIBS   ?= -llapacke -lopenblas
 LINK.o := $(LINK.cc) # Use C++ linker.
 

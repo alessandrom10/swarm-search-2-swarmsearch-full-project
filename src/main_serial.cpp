@@ -148,25 +148,25 @@ int main(int argc, char *argv[]) {
   // List of functions to execute (maintaining the previous order)
   std::vector<std::string> function_names = {"Sphere",
                                              /*"Ellipsoid",
-                                             "SumOfDiffPowers",
-                                              "DropWave",
+                                             "SumOfDiffPowers"
+                                             "DropWave",
                                              "Weierstrass",
                                              "Alpine1",
-                                             "Ackley",
+                                             "Ackley",*/
                                              "Griewank",
-                                             "Rastrigin",
+                                             /*"Rastrigin",
                                              "HappyCat",
                                              "HGBat",
-                                             "Rosenbrock"
+                                             "Rosenbrock",
                                              "HighCondElliptic",
                                              "Discus",
                                              "BentCigar",
                                              "PermdbFunc",
                                              "Schafferf7Func",
                                              "ExpSchafferF6",
-                                             "RotatedHyper",
-                                             "Schwefel"
-                                             "SumOfDifferentPowers2",
+                                             "RotatedHyper",*/
+                                             "Schwefel",
+                                             /*"SumOfDifferentPowers2",
                                              "XinSheYang1",
                                              "Schwefel221",
                                              "Schwefel222",
@@ -180,8 +180,8 @@ int main(int argc, char *argv[]) {
   for (const auto &name : function_names) {
     auto f_ptr = factory[name](dim);
     OutputObject result = cmaes_serial(*f_ptr, dim, stop_criterion, n_points);
-    result.terminal_info();
-    // result.output_to_file();
+    // result.terminal_info();
+    result.output_to_file();
   }
 
   std::cout << "\nAll tests completed successfully." << std::endl;

@@ -1,2 +1,0 @@
-max_iter tol it_n delta_x final_t
-1 0.0001 0 0.278792 0.000436773

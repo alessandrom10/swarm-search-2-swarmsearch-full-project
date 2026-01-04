@@ -158,9 +158,9 @@ int main(int argc, char **argv)
                                              "DropWave",
                                              "Weierstrass",
                                              "Alpine1",
-                                             "Ackley",
+                                             "Ackley",*/
                                              "Griewank",
-                                             "Rastrigin",
+                                             /*"Rastrigin",
                                              "HappyCat",
                                              "HGBat",
                                              "Rosenbrock",
@@ -170,9 +170,9 @@ int main(int argc, char **argv)
                                              "PermdbFunc",
                                              "Schafferf7Func",
                                              "ExpSchafferF6",
-                                             "RotatedHyper",
+                                             "RotatedHyper",*/
                                              "Schwefel",
-                                             "SumOfDifferentPowers2",
+                                             /*"SumOfDifferentPowers2",
                                              "XinSheYang1",
                                              "Schwefel221",
                                              "Schwefel222",
@@ -194,7 +194,7 @@ int main(int argc, char **argv)
     OutputObject result = cmaes_mpi(*f_ptr, dim, stop, n_points);
     if (rank == 0)
     {
-      result.terminal_info();
+      // result.terminal_info();
       result.output_to_file();
     }
   }

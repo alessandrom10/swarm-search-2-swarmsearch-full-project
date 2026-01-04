@@ -1,5 +1,6 @@
 #include "interfaces.hpp"
 #include "matrix.hpp"
+#include "support_cmaes.cpp"
 #include <random>
 #include <chrono>
 #include <algorithm>
@@ -13,39 +14,6 @@ using vec = Eigen::VectorXd;
 /************************************************************************************************************************
  * 0. SUPPORT FUNCTIONS
  ************************************************************************************************************************/
-
-// TODO: do this with lapack
-void compute_eigenpairs(const int n, const mat &C, mat &D, mat &B){
-    // TODO: if eigen is kept, profile this bit - how many times am I computing the eigendecomposition?
-    Eigen::SelfAdjointEigenSolver<mat> eigensolver(C);
-    
-    B = eigensolver.eigenvectors();        
-    D.diagonal() = eigensolver.eigenvalues();
-    D = D.cwiseSqrt();
-
-    return;
-}
-
-void sort_according_to_vec(mat& to_be_ord, const vec& v){
-    vector<size_t> idx(v.size());
-    iota(idx.begin(), idx.end(), 0);
-
-    // sort indexes based on comparing values in v
-    // using std::stable_sort instead of std::sort
-    // to avoid unnecessary index re-orderings
-    // when v contains elements of equal values 
-    stable_sort(idx.begin(), idx.end(),
-       [&v](size_t i1, size_t i2) {return v[i1] < v[i2];});
-
-    mat tmp(to_be_ord);
-    for (long int i = 0; i < v.size(); i++){
-        to_be_ord.col(i) = tmp.col(idx[i]);
-    }
-
-    return;
-}
-
-
 OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& stop, int n_points) {
     // ------------------------------
     // TODO: add constexpr/const/double/unsigned qualifiers
@@ -103,8 +71,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     // Variance - effective size of mu
     double mueff = 1./weights.squaredNorm();
 
-    // Strategy parameter setting: adaptation
-    // TODO: understand better what each of these do and separate and comment them
+    // Covariance adaptation parameters
     double cc = (4. + mueff/d) / (d + 4. + 2*mueff/d);
     double cs = (mueff + 2.) / (d + mueff + 5.);
     double c1 = 2./(pow((d+1.3), 2) + mueff);
@@ -129,11 +96,9 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     vec zmean(d);
     vec xmean(d);
     
-    // TODO: what is the best way of parallelizing this?
     generate(xmean.begin(), xmean.end(), unif_gen);    
 
     // Covariance matrix and decomposition matrices
-    // TODO: is there a more efficient data structure than a vector of vectors?
     mat B(d, d);
     mat D(d, d);
     mat BD(d, d);
@@ -146,7 +111,6 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     C.setIdentity();
 
     // Covariance update matrices
-    // TODO: is there a more efficient data structure than a vector of vectors?
     mat pc_pc(d, d);
     mat bdz_w_bdz(d, d);
 
@@ -304,17 +268,18 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
             auto eig_start = chrono::high_resolution_clock::now();
 
             // Eigendecomposition of C (using self-adjoint view)
-            compute_eigenpairs(d, C_adj, D, B);
+            compute_eigenpairs_eigen(d, C_adj, D, B);
 
             auto eig_end = chrono::high_resolution_clock::now();
             eig_time += eig_end - eig_start;
 
         }
-
+        
         sort(arfitness.begin(), arfitness.end());
-
+        
         if (gbest_val == arfitness.coeffRef(ceil(0.7 * lambda))){
             sigma = sigma * exp(0.2 + cs/damps);
+            // 
             cout << "Warning: flat fitness, consider reformulating the objective" << endl;
         }
 
@@ -343,6 +308,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         stop                      ///< Stop criterion used
     );
 
+    /*
     cout << "Time percentages spent: " << endl;
     cout << "Generation: " << gen_time/elapsed  << endl;
     cout << "Eigendecomposition: " << eig_time/elapsed << endl;
@@ -351,6 +317,6 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     cout << "Initialization: " << init_time/elapsed << endl;
     cout << "Sorting: " << sort_time/elapsed << endl;
     cout << "Total of this sections: " << (gen_time + eig_time + conv_time + upd_time + init_time + sort_time)/elapsed << endl;
-
+    */
     return out;
 }

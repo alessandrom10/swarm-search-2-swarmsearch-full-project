@@ -1,0 +1,193 @@
+[
+  {"dim": 5, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 5, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 5, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 5, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 5, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 5, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 5, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 5, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 5, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 5, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 5, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 5, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 5, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 5, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 5, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 5, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 5, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 5, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 5, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 5, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 5, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 5, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 5, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 5, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 10, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 10, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 10, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 10, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 10, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 10, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 10, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 10, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 10, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 10, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 10, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 10, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 10, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 10, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 10, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 10, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 10, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 10, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 10, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 10, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 10, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 10, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 10, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 10, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 20, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 20, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 20, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 20, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 20, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 20, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 20, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 20, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 20, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 20, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 20, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 20, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 20, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 20, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 20, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 20, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 20, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 20, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 20, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 20, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 20, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 20, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 20, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 20, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 50, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 50, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 50, "n_points": 5, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 50, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 50, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 50, "n_points": 5, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 50, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 50, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 50, "n_points": 10, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 50, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 50, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 50, "n_points": 10, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 50, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 50, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 50, "n_points": 100, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 50, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 50, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 50, "n_points": 100, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+,
+  {"dim": 50, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 1}
+,
+  {"dim": 50, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 2}
+,
+  {"dim": 50, "n_points": 1000, "max_iter": 100000, "error_tol": 0.001,  "n_cores": 4}
+,
+  {"dim": 50, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 1}
+,
+  {"dim": 50, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 2}
+,
+  {"dim": 50, "n_points": 1000, "max_iter": 100000, "error_tol": 0.0000001,  "n_cores": 4}
+]
