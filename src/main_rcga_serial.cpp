@@ -14,7 +14,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    // --- Problem Definitions ---
+    // Problem Definitions
     unsigned int dim = std::atoi(argv[1]);
     int population_size = std::atoi(argv[2]);
     unsigned int max_iter = std::atoi(argv[3]);
@@ -42,10 +42,10 @@ int main(int argc, char **argv) {
         std::cout << "Running RCGA on: " << f_ptr->get_name() << std::endl;
         std::cout << "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" << std::endl;
 
-        // --- Run Optimization ---
+        // Run Optimization
         OutputObject result = rcga_serial(*f_ptr, stop, eta_c, eta_m, population_size);
 
-        // --- Output Results ---
+        // Output Results
         result.terminal_info();
         std::cout << std::endl;
     }
