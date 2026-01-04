@@ -1,5 +1,4 @@
 #include "interfaces.hpp"
-#include "matrix.hpp"
 #include <random>
 #include <algorithm>
 #include <Eigen/Dense>

@@ -1,5 +1,4 @@
 #include "interfaces.hpp"
-#include "matrix.hpp"
 #include "support_cmaes.hpp"
 #include <random>
 #include <chrono>
