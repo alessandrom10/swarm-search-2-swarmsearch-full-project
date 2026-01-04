@@ -1,3 +1,7 @@
+# Heavy output
+plots
+tests
+
 # Prerequisites
 *.d
 
@@ -39,6 +43,10 @@
 
 # Debug information files
 *.dwo
+
+# lcov-readable files
+*.gcda
+*.gcno
 
 # Others
 tests/

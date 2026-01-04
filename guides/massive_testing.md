@@ -4,9 +4,7 @@ Follow these steps in order to run automatic testing.
 
 1. In the terminal, inside the container, enter into the `src` folder.
 2. `make clean`
-3. In the Makefile, comment and uncomment all the necessary sections (they are indicated)\
-considering whether the serial or parallel version needs to be run.
-4. In the `main_<version>.cpp`, make sure that the following lines are present:\
+3. In the `main_<version>.cpp`, make sure that the following lines are present:\
 `OutputObject result_<function_name> = pso_<version>(<function_name>, dim, stop, n_points);`\
 `result_<function_name>.output_to_file();`\
 where `<function_name>` takes the name of all the functions we want to test onto.\
