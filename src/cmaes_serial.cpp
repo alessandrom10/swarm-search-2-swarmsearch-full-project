@@ -298,6 +298,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
 
     // Construct output structure
     OutputObject out(
+        "cmaes_serial",
         f.get_name(),             ///< Function name
         d,                        ///< Dimensionality
         lambda,                   ///< Number of particles

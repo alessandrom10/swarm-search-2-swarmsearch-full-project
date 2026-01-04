@@ -10,7 +10,6 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include <Eigen/Dense>
 
 using namespace std;
 
@@ -112,6 +111,7 @@ class OutputObject
   }
 
 public:
+  string algorithm_name;            ///< Algorithm name
   string function_name;             ///< Problem name
   int d;                            ///< Dimensions
   unsigned int n_points;            ///< Particle count
@@ -124,7 +124,8 @@ public:
   int iterations;                   ///< Total iterations
   const StopCriterion &stopcriterion;
 
-  OutputObject(string function_name_,
+  OutputObject(string algorithm_name_,
+               string function_name_,
                int d_,
                unsigned int n_points_,
                vector<double> x_best_,
@@ -135,7 +136,8 @@ public:
                double execution_time_,
                int iterations_,
                const StopCriterion &stopcriterion_)
-      : function_name(function_name_),
+      : algorithm_name(algorithm_name_),
+        function_name(function_name_),
         d(d_),
         n_points(n_points_),
         x_best(x_best_),
@@ -150,6 +152,5 @@ public:
   void terminal_info();
   void output_to_file();
 };
-
 
 #endif
