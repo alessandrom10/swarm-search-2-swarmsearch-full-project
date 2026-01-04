@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <Eigen/Dense>
 #include <iostream>
-#include <support_cmaes.cpp>
+#include "support_cmaes.hpp"
 #include <mpi.h>
 
 extern "C" void openblas_set_num_threads(int);
@@ -240,6 +240,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
     double best_possible = f.value(f.get_true_solution());
     double gbest_val = best_possible - 1;
     int iter = 0;
+    int reached = 0;
 
     // Time measurements
     double gen_time(0);
@@ -347,10 +348,6 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
             // cout << "Rank " << rank << " reached " <<  reached << endl;
             // reached += 1;
 
-            // Debugging
-            // // // cout << "Rank " << rank << " reached " <<  reached << endl;
-             // reached += 1;
-
             /*
             if (iter < 30){
                 // // cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
@@ -389,18 +386,17 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
             zmean = arz_rel * weights;
             xmean = arx_rel * weights;
             
-            /*
-            if (iter % 100 == 0){
-                // // cout << "Value of arx at " << iter << endl;
-                for (int i = 0; i < mu; i++){
-                    for (int j = 0; j < d; j++){
-                        // // cout << arx_rel(j, i) << " ";
-                    }
+            
+            // if (iter % 100 == 0){
+            //     cout << "Rank " << rank << " value of arx at " << iter << endl;
+            //     for (int i = 0; i < mu; i++){
+            //         for (int j = 0; j < d; j++){
+            //             //cout << arx_rel(j, i) << " ";
+            //         }
 
-                    // // cout << endl;
-                }
-            }
-            */
+            //         //cout << endl;
+            //     }
+            // }
         }
 
         MPI_Bcast(gbest_pos.data(), d, MPI_DOUBLE, 0, MPI_COMM_WORLD);
@@ -411,15 +407,15 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
         mean_compute_end = MPI_Wtime();
         mean_compute_time += mean_compute_end - mean_compute_start;
         // Debugging
-        // // // cout << "Rank " << rank << " reached " <<  reached << endl;
+        // cout << "Rank " << rank << " reached " <<  reached << endl;
         // reached += 1;
         
-        // Updating path with newfound data
+        // Updating paths with newfound data
         upd_start = MPI_Wtime();
 
         // TODO MPI: merge communication
         // Debugging
-        //cout << "Rank " << rank << " reached " <<  reached << endl;
+        // cout << "Rank " << rank << " reached " <<  reached << endl;
         // reached += 1;
 
         my_ps = ps(Eigen::seqN(d_displ[rank], d_n_els[rank]));
@@ -427,8 +423,8 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
         my_ps = (1 - cs) * my_ps + sqrt(cs * (2 - cs) * mueff) * my_B * zmean;
 
         // Debugging
-        // cout << "iter " << iter  << " rank " << rank << " reached " <<  1 << endl;
-        // int reached = 2;
+        // cout << "iter " << iter  << " rank " << rank << " reached " << 100 << endl;
+        // reached += 1;
 
         // cout << "Rank " << rank << ": " << my_d << endl;
         // cout << "Rank " << rank << ": " << d_n_els[rank] << endl;
@@ -437,7 +433,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
         hsig  = ps.norm()/(sqrt(1 - pow((1 - cs), 2. * counteval / lambda)) * chiN) < 1.4 + 2/(d+1);
 
         // Debugging
-        // cout << "iter " << iter  << " rank " << rank << " reached " <<  reached << endl;
+        // cout << "iter " << iter  << " rank " << rank << " reached " << "101" << endl;
         // reached += 1;
 
         my_BD = BD(Eigen::seqN(d_displ[rank], d_n_els[rank]), Eigen::all);
@@ -453,8 +449,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
         // Debugging
         // cout << "iter " << iter  << " rank " << rank << " reached " <<  reached << endl;
         // reached += 1;
-        MPI_Allgatherv(my_pc.data(), my_d, MPI_DOUBLE, pc.data(), d_n_els.data(), d_displ.data(), MPI_DOUBLE, MPI_COMM_WORLD);
-
+        MPI_Gatherv(my_pc.data(), my_d, MPI_DOUBLE, pc.data(), d_n_els.data(), d_displ.data(), MPI_DOUBLE, 0, MPI_COMM_WORLD);
         // Debugging
         // cout << "iter " << iter  << " rank " << rank << " reached " <<  reached << endl;
         // reached += 1;
@@ -543,7 +538,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
         iter,                     ///< Number of iterations performed
         stop                      ///< Stop criterion used
     );
-    /*
+
     if (rank == 0){
         cout << "Time percentages spent: " << endl;
         cout << "Initialization: " << init_time/elapsed << endl;
@@ -551,9 +546,9 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
         cout << "Mean computation: " << mean_compute_time/elapsed << endl;
         cout << "Matrix update: " << upd_time/elapsed << endl;
         cout << "Eigendecomposition: " << eig_time/elapsed << endl;
-        cout << "Total of this sections: " << (gen_time + eig_time + upd_time + init_time + sort_time)/elapsed << endl;
+        cout << "Total of these sections: " << (gen_time + eig_time + upd_time + init_time + mean_compute_time)/elapsed << endl;
     }
-    */
+    
 
     return out;
 }

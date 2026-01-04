@@ -158,21 +158,21 @@ int main(int argc, char **argv)
                                              "DropWave",
                                              "Weierstrass",
                                              "Alpine1",
-                                             "Ackley",*/
+                                             "Ackley",
                                              "Griewank",
-                                             /*"Rastrigin",
+                                             "Rastrigin",
                                              "HappyCat",
-                                             "HGBat",
-                                             "Rosenbrock",
-                                             "HighCondElliptic",
-                                             "Discus",
+                                             "HGBat",*/
                                              "BentCigar",
-                                             "PermdbFunc",
+                                             "Rosenbrock",
+                                             /*"HighCondElliptic",
+                                             "Discus",*/
+                                             /*"PermdbFunc",
                                              "Schafferf7Func",
                                              "ExpSchafferF6",
-                                             "RotatedHyper",*/
+                                             "RotatedHyper",
                                              "Schwefel",
-                                             /*"SumOfDifferentPowers2",
+                                             "SumOfDifferentPowers2",
                                              "XinSheYang1",
                                              "Schwefel221",
                                              "Schwefel222",
@@ -194,11 +194,10 @@ int main(int argc, char **argv)
     OutputObject result = cmaes_mpi(*f_ptr, dim, stop, n_points);
     if (rank == 0)
     {
-      // result.terminal_info();
-      result.output_to_file();
+      result.terminal_info();
+      // result.output_to_file();
     }
   }
-  
 
   MPI_Finalize();
   return 0;

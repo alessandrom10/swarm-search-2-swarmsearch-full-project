@@ -1,3 +1,6 @@
+#ifndef SUPPORT_CMAES_HPP
+#define SUPPORT_CMAES_HPP
+
 #include <Eigen/Dense>
 #include <vector>
 #include <cmath>
@@ -69,3 +72,5 @@ void sort_according_to_vec(mat& to_be_ord, const vec& v){
 
     return;
 }
+
+#endif

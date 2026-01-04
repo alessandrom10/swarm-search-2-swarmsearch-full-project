@@ -185,7 +185,8 @@ cmaes_mpi.o: cmaes_mpi.cpp interfaces.hpp /usr/include/eigen3/Eigen/Dense \
  /usr/include/eigen3/Eigen/src/Eigenvalues/GeneralizedEigenSolver.h \
  /usr/include/eigen3/Eigen/src/Eigenvalues/./RealQZ.h \
  /usr/include/eigen3/Eigen/src/Eigenvalues/MatrixBaseEigenvalues.h \
- matrix.hpp /usr/lib/x86_64-linux-gnu/openmpi/include/mpi.h \
+ matrix.hpp support_cmaes.hpp \
+ /usr/lib/x86_64-linux-gnu/openmpi/include/mpi.h \
  /usr/lib/x86_64-linux-gnu/openmpi/include/mpi_portable_platform.h \
  /usr/lib/x86_64-linux-gnu/openmpi/include/openmpi/ompi/mpi/cxx/mpicxx.h \
  /usr/lib/x86_64-linux-gnu/openmpi/include/openmpi/ompi/mpi/cxx/constants.h \
@@ -405,7 +406,7 @@ cmaes_serial.o: cmaes_serial.cpp interfaces.hpp \
  /usr/include/eigen3/Eigen/src/Eigenvalues/GeneralizedEigenSolver.h \
  /usr/include/eigen3/Eigen/src/Eigenvalues/./RealQZ.h \
  /usr/include/eigen3/Eigen/src/Eigenvalues/MatrixBaseEigenvalues.h \
- matrix.hpp
+ matrix.hpp support_cmaes.hpp
 functions.o: functions.cpp interfaces.hpp /usr/include/eigen3/Eigen/Dense \
  /usr/include/eigen3/Eigen/Core \
  /usr/include/eigen3/Eigen/src/Core/util/DisableStupidWarnings.h \

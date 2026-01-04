@@ -1,6 +1,6 @@
 #include "interfaces.hpp"
 #include "matrix.hpp"
-#include "support_cmaes.cpp"
+#include "support_cmaes.hpp"
 #include <random>
 #include <chrono>
 #include <algorithm>
@@ -49,14 +49,13 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     /************************************************************************************************************************
      * 2. CONSTANT VALUES/HYPERPARAMETERS
      ************************************************************************************************************************/
-    
-    // Self-variance
-    double sigma = 0.5;
-
     // Number of points drawn per sampling round
     // int lambda = 4 + floor(3*log(d));
     int lambda = n_points;
 
+    // Self-variance
+    double sigma = 0.5;
+    
     // Number of points considered per sampling round
     int mu = floor(lambda/2);
 
@@ -110,18 +109,19 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     BD.setIdentity();
     C.setIdentity();
 
+    // Evaluation storage and counters
+    double counteval = 0.;
+    double eigeneval = 0.;
+    vec arfitness(lambda);
+
+    // Path variables
+    vec pc = vec::Zero(d);
+    vec ps = vec::Zero(d);
+    double hsig = 0.;
+
     // Covariance update matrices
     mat pc_pc(d, d);
     mat bdz_w_bdz(d, d);
-
-    // Internal strategy parameters
-    // TODO: understand better what each of these do and separate and comment them
-    vec pc = vec::Zero(d);
-    vec ps = vec::Zero(d);
-    double eigeneval = 0.;
-    double hsig = 0.;
-    vec arfitness(lambda);
-    double counteval = 0.;
 
     // Diagnostics
     vector<double> history;
@@ -130,11 +130,11 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
     double gbest_val = best_possible - 1;
     int iter = 0;
 
+    // Time measurements
     chrono::duration<double> gen_time(0);
-    chrono::duration<double> conv_time(0);
     chrono::duration<double> upd_time(0);
     chrono::duration<double> eig_time(0);
-    chrono::duration<double> sort_time(0);
+    chrono::duration<double> mean_compute_time(0);
     chrono::duration<double> init_time = chrono::high_resolution_clock::now() - start_time;
 
     /************************************************************************************************************************
@@ -144,7 +144,7 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
          /************************************************************************************************************************
          * DIAGNOSTICS
          ************************************************************************************************************************/
-         /*If (iter % 100 == 0){
+        /*if (iter < 20){
             cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
             cout << "xmean is: " << endl;
             for (int i = 0; i < d; i++){
@@ -163,14 +163,14 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
             }
             cout << "sigma is: " << sigma << endl;
         }
-    */
+        */
 
         // Updating B*D (it gets used multiple times in the next loop)
         BD = B * D;   
 
         auto gen_start = chrono::high_resolution_clock::now();
         
-        // Sampling input points and evaluating them
+        // Sampling input points
         for (int k = 0; k < lambda; k++){
             generate(arz.col(k).begin(), arz.col(k).end(), norm_gen);
         }
@@ -178,30 +178,37 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         arx = sigma * BD * arz;
         arx.colwise() += xmean;
 
+        // Input evaluation
         for (int i = 0; i < lambda; i++){
-            // TODO: eigen update
             for (int j = 0; j < d; j++){
                 tmpvec[j] = arx(j, i);
             }
             arfitness(i) = f.value(tmpvec);
+
+            // Counting evaluations
             counteval += 1;
         } 
 
         auto gen_end = chrono::high_resolution_clock::now();
         gen_time += gen_end - gen_start;
 
-        auto sort_start = chrono::high_resolution_clock::now();
-
         // Sorting by fitness
+        auto mean_compute_start = chrono::high_resolution_clock::now();
+
         sort_according_to_vec(arz, arfitness);
         sort_according_to_vec(arx, arfitness);
 
-        auto sort_end = chrono::high_resolution_clock::now();
-        sort_time += sort_end - sort_start;
+        // Saving diagnostics
+        for (int j = 0; j < d; j++){
+            tmpvec[j] = arx(j, 0);
+        }
+        history.emplace_back(f.error(tmpvec));
+        if (gbest_val < best_possible || f.value(tmpvec) < gbest_val){
+            gbest_pos = tmpvec;
+            gbest_val = f.value(tmpvec);
+        }
 
-        arz_rel = arz(Eigen::all, Eigen::seqN(0, mu));
-        arx_rel = arx(Eigen::all, Eigen::seqN(0, mu));
-
+        /*
         auto conv_start = chrono::high_resolution_clock::now();
 
         if (iter < 30){
@@ -217,29 +224,23 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
 
         auto conv_end = chrono::high_resolution_clock::now();
         conv_time += conv_end - conv_start;
-
-        // Saving diagnostics
-        // TODO: eigen update
-        for (int j = 0; j < d; j++){
-            tmpvec[j] = arx(j, 0);
-        }
-        history.emplace_back(f.error(tmpvec));
-        if (gbest_val < best_possible || f.value(tmpvec) < gbest_val){
-            gbest_pos = tmpvec;
-            gbest_val = f.value(tmpvec);
-        }
-
+        */
         /************************************************************************************************************************
         * 5. UPDATING MEANS, COVARIANCE AND STEP SIZE
         ************************************************************************************************************************/
         
         // Computing weighted means
+        arz_rel = arz(Eigen::all, Eigen::seqN(0, mu));
+        arx_rel = arx(Eigen::all, Eigen::seqN(0, mu));
+        
         zmean = arz_rel * weights;
         xmean = arx_rel * weights;
 
-        auto upd_start = chrono::high_resolution_clock::now();
+        auto mean_compute_end = chrono::high_resolution_clock::now();
+        mean_compute_time = mean_compute_end - mean_compute_start;
 
-        // Updating evolution paths
+        // Updating paths with newfound data
+        auto upd_start = chrono::high_resolution_clock::now();
         ps = (1 - cs) * ps + (sqrt(cs * (2 - cs) * mueff)) * B * zmean;
 
         hsig  = ps.norm()/(sqrt(1 - pow((1 - cs), 2. * counteval / lambda)) * chiN) < 1.4 + 2/(d+1);
@@ -259,10 +260,11 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         auto upd_end = chrono::high_resolution_clock::now();
         upd_time += upd_end - upd_start;
 
-        // Enforcing symmetry of C for numerical stability 
+        // Update of B and D
         if (counteval - eigeneval > lambda / ((c1 + cmu) * 10 * d)){
             eigeneval = counteval;
 
+            // Enforcing symmetry for numerical stability 
             C_adj = C.selfadjointView<Eigen::Upper>();
 
             auto eig_start = chrono::high_resolution_clock::now();
@@ -275,13 +277,14 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
 
         }
         
+        /*
         sort(arfitness.begin(), arfitness.end());
         
         if (gbest_val == arfitness.coeffRef(ceil(0.7 * lambda))){
             sigma = sigma * exp(0.2 + cs/damps);
-            // 
-            cout << "Warning: flat fitness, consider reformulating the objective" << endl;
+            // cout << "Warning: flat fitness, consider reformulating the objective" << endl;
         }
+        */
 
         // Updating iteration count
         iter += 1;
@@ -308,15 +311,14 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         stop                      ///< Stop criterion used
     );
 
-    /*
+    
     cout << "Time percentages spent: " << endl;
-    cout << "Generation: " << gen_time/elapsed  << endl;
-    cout << "Eigendecomposition: " << eig_time/elapsed << endl;
-    cout << "Conversion: " << conv_time/elapsed << endl;
-    cout << "Matrix update: " << upd_time/elapsed << endl;
     cout << "Initialization: " << init_time/elapsed << endl;
-    cout << "Sorting: " << sort_time/elapsed << endl;
-    cout << "Total of this sections: " << (gen_time + eig_time + conv_time + upd_time + init_time + sort_time)/elapsed << endl;
-    */
+    cout << "Generation: " << gen_time/elapsed  << endl;
+    cout << "Mean computation: " << mean_compute_time/elapsed << endl;
+    cout << "Matrix update: " << upd_time/elapsed << endl;
+    cout << "Eigendecomposition: " << eig_time/elapsed << endl;
+    cout << "Total of these sections: " << (gen_time + eig_time + upd_time + init_time + mean_compute_time)/elapsed << endl;
+    
     return out;
 }
