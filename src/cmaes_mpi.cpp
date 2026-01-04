@@ -127,7 +127,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
             if (i > 0){
                 d_displ[i] = d_displ[i-1] + d_n_els[i-1];
             } else {
-                d_displ[0] = 0;
+                d_n_els[0] = 0;
             }
         }
     }
@@ -138,8 +138,8 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
      * 1. RANDOM OBJECTS
      ************************************************************************************************************************/
     
-    random_device rd{};
-    mt19937 rd_engine{rd() + rank};
+    // random_device rd{};
+    mt19937 rd_engine{rank};
     mt19937 shared_engine{0};
     normal_distribution norm{0.0, 1.0};
     uniform_real_distribution unif{f.domain.first, f.domain.second};
@@ -153,7 +153,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
     auto unif_gen = [&shared_engine, &unif](){
         return unif(shared_engine);
     };
-    
+
     /************************************************************************************************************************
      * 2. CONSTANT VALUES/HYPERPARAMETERS
      ************************************************************************************************************************/
@@ -193,25 +193,21 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
     // Random gaussian and input points
     // MPI: these may be filled up only to a certain point
     mat arz;
-    mat my_arz(my_d, lambda);
     mat arx;
-    mat arz_rel;
+    mat arz_rel(d, mu);
     mat arx_rel;
 
     if (rank == 0){
         arz = mat::Zero(d, lambda);
         arx = mat::Zero(d, lambda);
-        arz_rel = mat::Zero(d, mu);
         arx_rel = mat::Zero(d, mu);
     } else {
-        arz = mat::Zero(d, lambda);
+        arz = mat::Zero(d, my_lambda);
         arx = mat::Zero(d, my_lambda);
-        arz_rel = mat::Zero(d, mu);
     }
 
     // Random gaussian and input means
     vec zmean(d);
-    vec my_zmean(my_d);
     vec xmean(d);
     
     // TODO: what is the best way of parallelizing this?
@@ -220,10 +216,8 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
     // Covariance matrix and decomposition matrices
     // TODO: is there a more efficient data structure than a vector of vectors?
     mat B(d, d);
-    mat my_B(my_d, d);
     mat D(d, d);
     mat BD(d, d);
-    mat my_BD(my_d, d);
     mat C(d, d);
     mat C_adj(d, d);
 
@@ -241,8 +235,6 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
     // TODO: understand better what each of these do and separate and comment them
     vec pc = vec::Zero(d);
     vec ps = vec::Zero(d);
-    vec my_pc = vec::Zero(my_d);
-    vec my_ps = vec::Zero(my_d);
     double eigeneval = 0.;
     double hsig = 0.;
     vec arfitness;
@@ -277,7 +269,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
     double sort_end;
     double init_time = MPI_Wtime() - start_time;
 
-    int reached = 0;
+    // int reached = 0;
 
     /************************************************************************************************************************
      * 4. INPUT SAMPLING AND FUNCTION EVALUATION
@@ -286,7 +278,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
          /************************************************************************************************************************
          * DIAGNOSTICS
          ************************************************************************************************************************/
-         /*if (iter < 10 && rank == 0){
+         /*if (iter < 10 && rank == 1){
             cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
             cout << "xmean is: " << endl;
             for (int i = 0; i < d; i++){
@@ -306,6 +298,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
             cout << "sigma is: " << sigma << endl;
         }
         */
+        
 
         // Debugging
         // cout << "Rank " << rank << " reached " <<  reached << endl;
@@ -328,7 +321,6 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
         // cout << "Rank " << rank << " reached " <<  reached << endl;
          // reached += 1;
 
-        
         for (int i = 0; i < my_lambda; i++){
             // TODO: eigen update
             for (int j = 0; j < d; j++){
@@ -348,6 +340,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
 
         // Aggregating results
         // TODO MPI: is rank 0 sending data to itself fine?
+        MPI_Gatherv(arz.data(), d*my_lambda, MPI_DOUBLE, arz.data(), d_lambda_n_els.data(), d_lambda_displ.data(), MPI_DOUBLE, 0, MPI_COMM_WORLD);
         MPI_Gatherv(arx.data(), d*my_lambda, MPI_DOUBLE, arx.data(), d_lambda_n_els.data(), d_lambda_displ.data(), MPI_DOUBLE, 0, MPI_COMM_WORLD);
         MPI_Gatherv(arfitness.data(), my_lambda, MPI_DOUBLE, arfitness.data(), lambda_n_els.data(), lambda_displ.data(), MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
@@ -412,8 +405,9 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
             // Computing weighted means
             zmean = arz_rel * weights;
             xmean = arx_rel * weights;
+            
             /*
-            if (iter < 10){
+            if (iter % 100 == 0){
                 cout << "Value of arx at " << iter << endl;
                 for (int i = 0; i < mu; i++){
                     for (int j = 0; j < d; j++){
@@ -423,7 +417,6 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
                     cout << endl;
                 }
             }
-
             */
         }
 
@@ -441,58 +434,58 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
         
         // TODO MPI: actually divide this instead of totally sharing it
         MPI_Bcast(arz_rel.data(), d * mu, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-
         upd_start = MPI_Wtime();
 
-        // Updating evolution paths
-        ps = (1 - cs) * ps + (sqrt(cs * (2 - cs) * mueff)) * B * zmean;
-        hsig  = ps.norm()/(sqrt(1 - pow((1 - cs), 2. * counteval / lambda)) * chiN) < 1.4 + 2/(d+1);
-        pc = (1 - cc) * pc + hsig * (sqrt(cc * (2 - cc) * mueff)) * BD * zmean;
+        if (rank == 0){
+            // Updating evolution paths
+            ps = (1 - cs) * ps + (sqrt(cs * (2 - cs) * mueff)) * B * zmean;
+            hsig  = ps.norm()/(sqrt(1 - pow((1 - cs), 2. * counteval / lambda)) * chiN) < 1.4 + 2/(d+1);
+            pc = (1 - cc) * pc + hsig * (sqrt(cc * (2 - cc) * mueff)) * BD * zmean;
 
-        // Debugging
-        // cout << "Rank " << rank << " reached " <<  reached << endl;
-         // reached += 1;
+            // Debugging
+            // cout << "Rank " << rank << " reached " <<  reached << endl;
+            // reached += 1;
 
-        // Preparing low-rank matrices for update of C
-        pc_pc = pc * pc.transpose();
-        bdz_w_bdz = BD * arz_rel * weights.asDiagonal() * arz_rel.transpose() * BD.transpose();
+            // Preparing low-rank matrices for update of C
+            pc_pc = pc * pc.transpose();
+            bdz_w_bdz = BD * arz_rel * weights.asDiagonal() * arz_rel.transpose() * BD.transpose();
 
-        // Debugging
-        // cout << "Rank " << rank << " reached " <<  reached << endl;
-         // reached += 1;
+            // Debugging
+            // cout << "Rank " << rank << " reached " <<  reached << endl;
+            // reached += 1;
 
-        // Updating covariance matrix C
-        C = (1.-c1-cmu) * C + c1 * (pc_pc + (1.-hsig) * cc * (2.-cc) * C ) + cmu * bdz_w_bdz;
+            // Updating covariance matrix C
+            C = (1.-c1-cmu) * C + c1 * (pc_pc + (1.-hsig) * cc * (2.-cc) * C ) + cmu * bdz_w_bdz;
 
-        // Updating step-size sigma
-        sigma = sigma * exp((cs/damps) * (ps.norm()/chiN - 1));
+            // Updating step-size sigma
+            sigma = sigma * exp((cs/damps) * (ps.norm()/chiN - 1));
 
-        MPI_Bcast(C.data(), d * d, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-        MPI_Bcast(&sigma, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+            // Debugging
+            // cout << "Rank " << rank << " reached " <<  reached << endl;
+            // reached += 1;
 
-        // Debugging
-        // cout << "Rank " << rank << " reached " <<  reached << endl;
-         // reached += 1;
+            upd_end = MPI_Wtime();
+            upd_time += upd_end - upd_start;
 
-        upd_end = MPI_Wtime();
-        upd_time += upd_end - upd_start;
+            // Enforcing symmetry of C for numerical stability 
+            if (counteval - eigeneval > lambda / ((c1 + cmu) * 10 * d)){
+                eigeneval = counteval;
 
-        // Enforcing symmetry of C for numerical stability 
-        if (counteval - eigeneval > lambda / ((c1 + cmu) * 10 * d)){
-            eigeneval = counteval;
+                C_adj = C.selfadjointView<Eigen::Upper>();
 
-            C_adj = C.selfadjointView<Eigen::Upper>();
+                eig_start = MPI_Wtime();
 
-            eig_start = MPI_Wtime();
+                // Eigendecomposition of C (using self-adjoint view)
+                compute_eigenpairs_mpi(d, C_adj, D, B);
 
-            // Eigendecomposition of C (using self-adjoint view)
-            compute_eigenpairs_mpi(d, C_adj, D, B);
-
-            eig_end = MPI_Wtime();
-            eig_time += eig_end - eig_start;
-
+                eig_end = MPI_Wtime();
+                eig_time += eig_end - eig_start;
+            }
         }
-
+        MPI_Bcast(B.data(), d*d, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+        MPI_Bcast(D.data(), d*d, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+        MPI_Bcast(&sigma, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+        
         // TODO MPI: what should I do with this?
         /*
         sort(arfitness.begin(), arfitness.end());
@@ -522,7 +515,7 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
         f.get_true_solution(),    ///< True (known) optimal solution
         gbest_val,                ///< Best fitness value
         history,                  ///< Convergence curve
-        1,                        ///< Cores used (serial)
+        size,                        ///< Cores used (serial)
         elapsed,                  ///< Execution time [s]
         iter,                     ///< Number of iterations performed
         stop                      ///< Stop criterion used
