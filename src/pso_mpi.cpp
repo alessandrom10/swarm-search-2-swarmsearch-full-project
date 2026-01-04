@@ -203,7 +203,8 @@ OutputObject pso_mpi(const TestFunction &f, int d, const StopCriterion &stop,
   double end_time = MPI_Wtime();
 
   // Return Result
-  OutputObject out(f.get_name(),          // function_name
+  OutputObject out("pso_mpi",             // algorithm name
+                   f.get_name(),          // function_name
                    d,                     // dimension
                    n_points,              // number of particles
                    gbest_pos,             // best position found

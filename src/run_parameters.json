@@ -1,0 +1,25 @@
+[
+  {"dim": 3, "n_points": 50, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 1}
+,
+  {"dim": 3, "n_points": 50, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 2}
+,
+  {"dim": 3, "n_points": 50, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 4}
+,
+  {"dim": 3, "n_points": 100, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 1}
+,
+  {"dim": 3, "n_points": 100, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 2}
+,
+  {"dim": 3, "n_points": 100, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 4}
+,
+  {"dim": 5, "n_points": 50, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 1}
+,
+  {"dim": 5, "n_points": 50, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 2}
+,
+  {"dim": 5, "n_points": 50, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 4}
+,
+  {"dim": 5, "n_points": 100, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 1}
+,
+  {"dim": 5, "n_points": 100, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 2}
+,
+  {"dim": 5, "n_points": 100, "max_iter": 100, "error_tol": 0.001, "eta_c": 20.0, "eta_m": 20.0, "n_cores": 4}
+]
