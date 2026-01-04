@@ -59,6 +59,7 @@ int main(int argc, char **argv) {
         // Output Results
         if (rank == 0) {
             result.terminal_info();
+            result.output_to_file();
             std::cout << std::endl;
         }
     }

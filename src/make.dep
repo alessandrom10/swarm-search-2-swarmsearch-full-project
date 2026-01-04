@@ -1,0 +1,16 @@
+RealCodedGA_parallel.o: RealCodedGA_parallel.cpp RealCodedGA.hpp \
+ interfaces.hpp
+RealCodedGA_serial.o: RealCodedGA_serial.cpp RealCodedGA.hpp \
+ interfaces.hpp
+functions.o: functions.cpp interfaces.hpp
+interfaces.o: interfaces.cpp interfaces.hpp
+main_pso_parallel.o: main_pso_parallel.cpp functions.cpp interfaces.hpp \
+ methods.hpp
+main_pso_serial.o: main_pso_serial.cpp functions.cpp interfaces.hpp \
+ methods.hpp
+main_rcga_parallel.o: main_rcga_parallel.cpp RealCodedGA.hpp \
+ interfaces.hpp functions.cpp
+main_rcga_serial.o: main_rcga_serial.cpp RealCodedGA.hpp interfaces.hpp \
+ functions.cpp
+pso_mpi.o: pso_mpi.cpp interfaces.hpp
+pso_serial.o: pso_serial.cpp interfaces.hpp

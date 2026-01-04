@@ -47,6 +47,7 @@ int main(int argc, char **argv) {
 
         // Output Results
         result.terminal_info();
+        result.output_to_file();
         std::cout << std::endl;
     }
 
