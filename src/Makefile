@@ -10,8 +10,10 @@ CXX_PARALLEL ?= mpic++
 CXX ?= $(CXX_SERIAL)
 
 CXXFLAGS  ?= -std=c++17
-CPPFLAGS  ?= -O3 -Wall -pedantic -I. -I/usr/include/eigen3
-LDLIBS    ?= -llapacke -lopenblas
+CPPFLAGS  ?= -O3 -Wall -pedantic -I. -I/usr/include/eigen3 -I/usr/include -I/usr/include/x86_64-linux-gnu
+LDFLAGS += -L/usr/lib/x86_64-linux-gnu
+LDFLAGS += -no-pie
+LDLIBS    ?= -l:libscalapack-openmpi.so.2.2.1 -llapacke -llapack -lopenblas -lgfortran -lm
 LINK.o    := $(LINK.cc) # Use C++ linker.
 
 DEPEND = make.dep
@@ -74,26 +76,26 @@ build_cmaes_parallel: $(EXEC_CMAES_PARALLEL)
 
 # --- Link rules ---
 $(EXEC_SERIAL): $(SERIAL_OBJS)
-	$(CXX_SERIAL) $(CXXFLAGS) $(CPPFLAGS) -o $@ $^ $(LDLIBS)
+	$(CXX_SERIAL) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 $(EXEC_PARALLEL): $(PARALLEL_OBJS)
-	$(CXX_PARALLEL) $(CXXFLAGS) $(CPPFLAGS) -o $@ $^ $(LDLIBS)
+	$(CXX_PARALLEL) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 $(EXEC_RCGA_PARALLEL): $(RCGA_PARALLEL_OBJS)
-	$(CXX_PARALLEL) $(CXXFLAGS) $(CPPFLAGS) -o $@ $^ $(LDLIBS)
+	$(CXX_PARALLEL) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 $(EXEC_RCGA_SERIAL): $(RCGA_SERIAL_OBJS)
-	$(CXX_SERIAL) $(CXXFLAGS) $(CPPFLAGS) -o $@ $^ $(LDLIBS)
+	$(CXX_SERIAL) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 $(EXEC_CMAES_SERIAL): $(CMAES_SERIAL_OBJS)
-	$(CXX_SERIAL) $(CXXFLAGS) $(CPPFLAGS) -o $@ $^ $(LDLIBS)
+	$(CXX_SERIAL) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 $(EXEC_CMAES_PARALLEL): $(CMAES_PARALLEL_OBJS)
-	$(CXX_PARALLEL) $(CXXFLAGS) $(CPPFLAGS) -o $@ $^ $(LDLIBS)
+	$(CXX_PARALLEL) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 # --- Option A: compile rule uses $(CXX), overridden per-target ---
 %.o: %.cpp
-	$(CXX) $(CXXFLAGS) $(CPPFLAGS) -c -o $@ $<
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -c -o $@ $<
 
 # Tell make to use mpic++ for compilation of objects belonging to parallel executables
 $(EXEC_PARALLEL):       CXX = $(CXX_PARALLEL)
@@ -113,7 +115,7 @@ distclean: clean
 $(DEPEND): $(wildcard *.cpp)
 	@$(RM) $(DEPEND)
 	@for file in $(wildcard *.cpp); do \
-	  $(CXX_SERIAL) $(CPPFLAGS) $(CXXFLAGS) -MM $${file} >> $(DEPEND); \
+	  $(CXX_SERIAL) $(CPPFLAGS) $(LDFLAGS) $(CXXFLAGS) -MM $${file} >> $(DEPEND); \
 	done
 
 -include $(DEPEND)
