@@ -9,13 +9,14 @@
  * information to the terminal (and can optionally write results to a file).
  *
  * @usage
- *   ./main_serial <dim> <n_points> <max_iter> <delta_x>
+ *   ./main_serial <dim> <n_points> <max_iter> <delta_x> <function_names>
  *
  * @param dim       Problem dimensionality (unsigned int > 0).
  * @param n_points  Swarm size / number of particles (unsigned int > 0).
  * @param max_iter  Maximum PSO iterations (unsigned int > 0).
  * @param delta_x   Stopping tolerance, typically a step/position tolerance
  * (double > 0).
+ * @param function_names  A comma-separated list of function names, or 'all'.
  *
  * @requirements
  * - The following headers must provide the corresponding
@@ -37,11 +38,13 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <sstream>
 
 int main(int argc, char *argv[]) {
-  if (argc < 5) {
+  if (argc < 6) {
     std::cerr << "Usage: " << argv[0]
-              << " <dim> <n_points> <max_iter> <delta_x>\n";
+              << " <dim> <n_points> <max_iter> <delta_x> <function_names>\n";
+    std::cerr << "function_names: a comma-separated list of function names, or 'all'.\n";
     return 1;
   }
 
@@ -49,6 +52,7 @@ int main(int argc, char *argv[]) {
   unsigned int n_points = std::atoi(argv[2]);
   unsigned int max_iter = std::atoi(argv[3]);
   double delta_x = std::atof(argv[4]);
+  std::string functions_str = argv[5];
 
   StopCriterion stop_criterion(max_iter, delta_x);
 
@@ -87,40 +91,27 @@ int main(int argc, char *argv[]) {
   factory["ModifiedXinSheYang3"] = [](unsigned int dim) { return std::make_unique<ModifiedXinSheYang3>(dim); };
   factory["ModifiedXinSheYang5"] = [](unsigned int dim) { return std::make_unique<ModifiedXinSheYang5>(dim); };
 
-  // List of functions to execute (maintaining the previous order)
-  std::vector<std::string> function_names = {/*"Sphere",
-                                             "Ellipsoid",
-                                             "SumOfDiffPowers",
-                                              "DropWave",
-                                             "Weierstrass",
-                                             "Alpine1",
-                                             "Ackley",*/
-                                             "Griewank",/*
-                                             "Rastrigin",
-                                             "HappyCat",
-                                             "HGBat",
-                                             "Rosenbrock",
-                                             "HighCondElliptic",
-                                             "Discus",
-                                             "BentCigar",
-                                             "PermdbFunc",
-                                             "Schafferf7Func",
-                                             "ExpSchafferF6",
-                                             "RotatedHyper",*/
-                                             "Schwefel"
-                                             /*"SumOfDifferentPowers2",
-                                             "XinSheYang1",
-                                             "Schwefel221",
-                                             "Schwefel222",
-                                             "Salomon",
-                                             "ModifiedRidge",
-                                             "Zakharov",
-                                             "ModifiedXinSheYang3",
-                                             "ModifiedXinSheYang5"*/};
+  std::vector<std::string> function_names;
+  if (functions_str == "all") {
+    for (const auto& pair : factory) {
+      function_names.push_back(pair.first);
+    }
+  } else {
+    std::stringstream ss(functions_str);
+    std::string item;
+    while (std::getline(ss, item, ',')) {
+      function_names.push_back(item);
+    }
+  }
 
   // Run the solver
   for (const auto &name : function_names) {
-    auto f_ptr = factory[name](dim);
+    auto it = factory.find(name);
+    if (it == factory.end()) {
+      std::cerr << "Function " << name << " not found in factory.\n";
+      continue;
+    }
+    auto f_ptr = it->second(dim);
     OutputObject result = pso_serial(*f_ptr, dim, stop_criterion, n_points);
     result.terminal_info();
     result.output_to_file();

@@ -9,15 +9,17 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <sstream>
 
 int main(int argc, char **argv)
 {
   // Gathering input parameters
 
-  if (argc < 5)
+  if (argc < 6)
   {
     std::cerr << "Usage: " << argv[0]
-              << " <dim> <n_points> <max_iter> <delta_x>\n";
+              << " <dim> <n_points> <max_iter> <delta_x> <function_names>\n";
+    std::cerr << "function_names: a comma-separated list of function names, or 'all'.\n";
     return 1;
   }
 
@@ -26,6 +28,7 @@ int main(int argc, char **argv)
   unsigned int n_points = atoi(argv[2]);
   unsigned int max_iter = atoi(argv[3]);
   double delta_x = atof(argv[4]);
+  std::string functions_str = argv[5];
   int size;
   MPI_Comm_size(MPI_COMM_WORLD, &size);
 
@@ -64,36 +67,18 @@ int main(int argc, char **argv)
   factory["ModifiedXinSheYang3"] = [](unsigned int dim) { return std::make_unique<ModifiedXinSheYang3>(dim); };
   factory["ModifiedXinSheYang5"] = [](unsigned int dim) { return std::make_unique<ModifiedXinSheYang5>(dim); };
 
-  // List of functions to execute (maintaining the previous order)
-  std::vector<std::string> function_names = {/*"Sphere",
-                                             "Ellipsoid",
-                                             "SumOfDiffPowers"
-                                             "DropWave",
-                                             "Weierstrass",
-                                             "Alpine1",
-                                             "Ackley",*/
-                                             "Griewank",
-                                             /*"Rastrigin",
-                                             "HappyCat",
-                                             "HGBat",
-                                             "Rosenbrock",
-                                             "HighCondElliptic",
-                                             "Discus",
-                                             "BentCigar",
-                                             "PermdbFunc",
-                                             "Schafferf7Func",
-                                             "ExpSchafferF6",
-                                             "RotatedHyper",*/
-                                             "Schwefel",
-                                             /*"SumOfDifferentPowers2",
-                                             "XinSheYang1",
-                                             "Schwefel221",
-                                             "Schwefel222",
-                                             "Salomon",
-                                             "ModifiedRidge",
-                                             "Zakharov",
-                                             "ModifiedXinSheYang3",
-                                             "ModifiedXinSheYang5"*/};
+  std::vector<std::string> function_names;
+  if (functions_str == "all") {
+    for (const auto& pair : factory) {
+      function_names.push_back(pair.first);
+    }
+  } else {
+    std::stringstream ss(functions_str);
+    std::string item;
+    while (std::getline(ss, item, ',')) {
+      function_names.push_back(item);
+    }
+  }
 
   StopCriterion stop(max_iter, delta_x);
 
@@ -103,7 +88,14 @@ int main(int argc, char **argv)
   // Run the solver
   for (const auto &name : function_names)
   {
-    auto f_ptr = factory[name](dim);
+    auto it = factory.find(name);
+    if (it == factory.end()) {
+      if (rank == 0) {
+        std::cerr << "Function " << name << " not found in factory.\n";
+      }
+      continue;
+    }
+    auto f_ptr = it->second(dim);
     OutputObject result = pso_mpi(*f_ptr, dim, stop, n_points);
     if (rank == 0)
     {
