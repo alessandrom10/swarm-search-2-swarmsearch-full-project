@@ -1,318 +1,213 @@
 import os
-import numpy as np
+import json
+import pandas as pd
 import matplotlib.pyplot as plt
-from pathlib import Path
-from collections import defaultdict
+import seaborn as sns
+import numpy as np
 
-def plot_xy(x, y, x_name="x", y_name="y", save_path="plot.png"):
-    plt.figure()
-    plt.plot(x, y)
-    plt.xlabel(x_name)
-    plt.ylabel(y_name)
-    plt.title(f"{y_name} vs {x_name}")
-    plt.grid(True)
-    plt.savefig(save_path, dpi=300, bbox_inches="tight")
-    plt.close()
+# --- Configuration ---
+# These should match the settings in run_extensive_tests.sh
+# and the output structure of the C++ programs.
+BASE_DIR = 'tests'
+PARAMS_FILE = 'run_parameters.json'
+RUNS_PER_CASE = 5 # Should be same as --n_tests
+ALGORITHMS = ['pso', 'rcga'] # 'cmaes' will be added later.
+FUNCTIONS = ['Schwefel', 'Griewank'] # Add more if needed
 
+# --- Data Loading ---
 
-def plot_result_file(file_path, x_col, y_col, output_plot_path):
-    with open(file_path, "r") as f:
-        header_line = f.readline().strip()
+def load_data():
+    """
+    Loads all test results into a pandas DataFrame.
+    Assumes a directory structure: <BASE_DIR>/<algo>/<func>/<dim>/<n_points>/<n_cores>/
+    """
+    all_results = []
+    
+    # Correctly locate the params file relative to the script's execution directory
+    script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in locals() else '.'
+    params_path = os.path.join(script_dir, PARAMS_FILE)
 
-    column_names = header_line.split()
-
-    if x_col >= len(column_names) or y_col >= len(column_names):
-        raise ValueError("x_col or y_col is out of range.")
-
-    x_name = column_names[x_col]
-    y_name = column_names[y_col]
-
-    data = np.loadtxt(file_path, skiprows=1)
-    if data.ndim == 1:
-        data = data.reshape(1, -1)
-
-    x = data[:, x_col]
-    y = data[:, y_col]
-
-    plot_xy(x, y, x_name=x_name, y_name=y_name, save_path=output_plot_path)
+    try:
+        with open(params_path, 'r') as f:
+            params = json.load(f)
+    except FileNotFoundError:
+        print(f"Error: '{PARAMS_FILE}' not found in the execution directory.")
+        return pd.DataFrame()
 
 
-# -----------------------------------------------------------------------------
-# Updated Columns and Directory Parameters
-# -----------------------------------------------------------------------------
+    unique_params = { (p['dim'], p['n_points']) for p in params }
+    n_cores_options = sorted(list({p['n_cores'] for p in params}))
+    
+    # Correctly locate the base tests directory
+    base_test_dir = os.path.join(script_dir, BASE_DIR)
 
-# File now includes the following columns:
-#   ["max_iter", "tol", "it_n", "delta_x", "final_t"]
-FILE_COLUMNS = ["max_iter", "tol", "it_n", "delta_x", "final_t"]
-
-# Directory structure NO LONGER includes stop_idx
-# It is now ONLY:
-#   test_f / dim / n_points / n_cores /
-DIR_PARAMS = ["test_f", "dim", "n_points", "n_cores"]
-
-
-def load_file_data(file_path):
-    with open(file_path, "r") as f:
-        header = f.readline().strip().split()
-    data = np.loadtxt(file_path, skiprows=1)
-    if data.ndim == 1:
-        data = data.reshape(1, -1)
-    return header, data
-
-
-def extract_dir_params(path_parts):
-    """Extract directory parameters from path parts (NO stop_idx)."""
-    return {
-        "test_f": path_parts[-4],
-        "dim": int(path_parts[-3]),
-        "n_points": int(path_parts[-2]),
-        "n_cores": int(path_parts[-1]),
-    }
-
-
-def satisfies_fixed_params(dir_params, file_data, fixed_params):
-    header, data = file_data
-
-    for key, val in fixed_params.items():
-
-        # -----------------------------
-        # Parameters coming from folders
-        # -----------------------------
-        if key in DIR_PARAMS:
-            if dir_params[key] != val:
-                return False
-
-        # -----------------------------
-        # Parameters coming from file columns
-        # -----------------------------
-        elif key in FILE_COLUMNS:
-            idx = header.index(key)
-            if not np.allclose(data[:, idx], val):
-                return False
-
-        else:
-            raise ValueError(f"Unknown fixed parameter: {key}")
-
-    return True
-
-
-def extract_x(dir_params, file_data, x):
-    header, data = file_data
-
-    if x in DIR_PARAMS:
-        return np.array([float(dir_params[x])] * len(data))
-
-    if x in FILE_COLUMNS:
-        return data[:, header.index(x)]
-
-    raise ValueError(f"Unknown x parameter: {x}")
-
-
-def extract_y(dir_params, file_data, y):
-    header, data = file_data
-
-    if y in DIR_PARAMS:
-        return np.array([float(dir_params[y])] * len(data))
-
-    if y in FILE_COLUMNS:
-        return data[:, header.index(y)]
-
-    raise ValueError(f"Unknown y parameter: {y}")
-
-
-# -----------------------------------------------------------------------------
-# Aggregated Plots
-# -----------------------------------------------------------------------------
-
-def plot_average_results(fun_name, fixed_params, x, y, save_path):
-    tests_dir = Path("./tests")
-    curves = []
-
-    test_f_dir = tests_dir / Path(fun_name)
-
-    for dim_dir in test_f_dir.iterdir():
-        if not dim_dir.is_dir(): continue
-
-        for np_dir in dim_dir.iterdir():
-            if not np_dir.is_dir(): continue
-
-            for nc_dir in np_dir.iterdir():
-                if not nc_dir.is_dir(): continue
-
-                dir_params = extract_dir_params(nc_dir.parts)
-
-                for file in nc_dir.glob("*.txt"):
-                    header, data = load_file_data(file)
-                    file_data = (header, data)
-
-                    if not satisfies_fixed_params(dir_params, file_data, fixed_params):
+    for algo in ALGORITHMS:
+        for func in FUNCTIONS:
+            for dim, n_points in unique_params:
+                for n_cores in n_cores_options:
+                    
+                    data_path = os.path.join(base_test_dir, algo, func, str(dim), str(n_points), str(n_cores))
+                    
+                    if not os.path.isdir(data_path):
+                        #print(f"Warning: Directory not found, skipping: {data_path}")
+                        continue
+                        
+                    # Load timing data
+                    timing_file = os.path.join(data_path, 'timing.csv')
+                    try:
+                        times = pd.read_csv(timing_file, header=None, names=['time']).time
+                    except FileNotFoundError:
+                        #print(f"Warning: timing.csv not found, skipping: {data_path}")
                         continue
 
-                    x_arr = extract_x(dir_params, file_data, x)
-                    y_arr = extract_y(dir_params, file_data, y)
-
-                    curves.append((x_arr, y_arr))
-
-    # If nothing matched, avoid empty plot
-    if not curves:
-        print(f"[WARNING] No matching runs found for {fixed_params}. Empty plot skipped.")
-        return
-
-    bucket = defaultdict(list)
-    for x_arr, y_arr in curves:
-        for xi, yi in zip(x_arr, y_arr):
-            bucket[xi].append(yi)
-
-    xs = np.array(sorted(bucket.keys()))
-    means = np.array([np.mean(bucket[xv]) for xv in xs])
-    stds  = np.array([np.std(bucket[xv]) for xv in xs])
-
-    upper = means + 2 * stds
-    lower = means - 2 * stds
-
-    plt.figure(figsize=(10, 6))
-    plt.plot(xs, means, label="mean y(x)")
-    plt.fill_between(xs, lower, upper, alpha=0.3, label="±2σ band")
-
-    plt.xlabel(x)
-    plt.ylabel(y)
-    plt.title(f"{y} vs {x} (mean ± 2σ)")
-    plt.grid(True)
-    plt.legend()
-    plt.savefig(save_path, dpi=300, bbox_inches="tight")
-    plt.close()
-
-
-def plot_median_results(fun_name, fixed_params, x, y, save_path):
-    tests_dir = Path("./tests")
-    curves = []
-
-    test_f_dir = tests_dir / Path(fun_name)
-
-    for test_f_dir in tests_dir.iterdir():
-        if not test_f_dir.is_dir(): continue
-
-        for dim_dir in test_f_dir.iterdir():
-            if not dim_dir.is_dir(): continue
-
-            for np_dir in dim_dir.iterdir():
-                if not np_dir.is_dir(): continue
-
-                for nc_dir in np_dir.iterdir():
-                    if not nc_dir.is_dir(): continue
-
-                    dir_params = extract_dir_params(nc_dir.parts)
-
-                    for file in nc_dir.glob("*.txt"):
-                        header, data = load_file_data(file)
-                        file_data = (header, data)
-
-                        if not satisfies_fixed_params(dir_params, file_data, fixed_params):
+                    # Load convergence data for each run
+                    for i in range(RUNS_PER_CASE):
+                        run_file = os.path.join(data_path, f'run_{i}.csv')
+                        try:
+                            run_data = pd.read_csv(run_file, header=None, names=['iteration', 'best_value'])
+                            run_data['run'] = i
+                            run_data['time'] = times.get(i, np.nan)
+                            run_data['algo'] = algo
+                            run_data['function'] = func
+                            run_data['dim'] = dim
+                            run_data['n_points'] = n_points
+                            run_data['n_cores'] = n_cores
+                            all_results.append(run_data)
+                        except FileNotFoundError:
+                            #print(f"Warning: {run_file} not found, skipping.")
                             continue
 
-                        x_arr = extract_x(dir_params, file_data, x)
-                        y_arr = extract_y(dir_params, file_data, y)
+    if not all_results:
+        print("Error: No result data found. Make sure the C++ executables produce output in the expected format and location.")
+        return pd.DataFrame()
 
-                        curves.append((x_arr, y_arr))
+    return pd.concat(all_results, ignore_index=True)
 
-    if not curves:
-        print(f"[WARNING] No matching runs found for {fixed_params}. Empty plot skipped.")
+# --- Plotting Functions ---
+
+def plot_scalability(df):
+    """Plots execution time vs. number of cores."""
+    print("Generating scalability plots...")
+    scalability_df = df.groupby(['algo', 'function', 'dim', 'n_points', 'n_cores']).time.mean().reset_index()
+    
+    for (func, dim, n_points), group in scalability_df.groupby(['function', 'dim', 'n_points']):
+        plt.figure(figsize=(10, 6))
+        
+        serial_times = {}
+        for algo in group.algo.unique():
+             serial_time_df = group[(group.algo == algo) & (group.n_cores == 1)]
+             if not serial_time_df.empty:
+                serial_times[algo] = serial_time_df.time.iloc[0]
+
+        for algo in group.algo.unique():
+            algo_df = group[group.algo == algo]
+            plt.plot(algo_df.n_cores, algo_df.time, marker='o', linestyle='-', label=f'{algo.upper()}')
+        
+        # Plot ideal speedup for reference
+        for algo, serial_time in serial_times.items():
+            cores = sorted(group.n_cores.unique())
+            if not cores: continue
+            ideal_speedup = [serial_time / c for c in cores]
+            plt.plot(cores, ideal_speedup, linestyle='--', color='gray', label=f'Ideal Speedup ({algo.upper()})')
+
+        plt.title(f'Scalability on {func} (dim={dim}, n_points={n_points})')
+        plt.xlabel('Number of Cores')
+        plt.ylabel('Average Execution Time (s)')
+        plt.grid(True)
+        plt.legend()
+        plt.xticks(sorted(group.n_cores.unique()))
+        plt.savefig(f'scalability_{func}_dim{dim}_npts{n_points}.png')
+        plt.close()
+
+def plot_convergence(df):
+    """Plots best value vs. iteration."""
+    print("Generating convergence plots...")
+    
+    for (func, dim, n_points), group in df.groupby(['function', 'dim', 'n_points']):
+        plt.figure(figsize=(12, 7))
+        
+        # Compare algorithms for serial case
+        serial_df = group[group.n_cores == 1]
+        if not serial_df.empty:
+            sns.lineplot(data=serial_df, x='iteration', y='best_value', hue='algo', errorbar='sd')
+            plt.title(f'Convergence on {func} (Serial, dim={dim}, n_points={n_points})')
+            plt.ylabel('Best Value')
+            plt.xlabel('Iteration')
+            plt.yscale('log')
+            plt.grid(True)
+            plt.legend(title='Algorithm')
+            plt.savefig(f'convergence_serial_{func}_dim{dim}_npts{n_points}.png')
+            plt.close()
+
+        # Compare serial vs parallel for each algorithm
+        for algo in ALGORITHMS:
+            algo_df = group[group.algo == algo]
+            if not algo_df.empty:
+                plt.figure(figsize=(12, 7))
+                sns.lineplot(data=algo_df, x='iteration', y='best_value', hue='n_cores', palette='viridis', errorbar='sd')
+                plt.title(f'Convergence of {algo.upper()} on {func} (dim={dim}, n_points={n_points})')
+                plt.ylabel('Best Value')
+                plt.xlabel('Iteration')
+                plt.yscale('log')
+                plt.grid(True)
+                plt.legend(title='Number of Cores')
+                plt.savefig(f'convergence_{algo}_{func}_dim{dim}_npts{n_points}.png')
+                plt.close()
+
+
+def plot_performance_comparison(df):
+    """Generates boxplots for final best value and time."""
+    print("Generating performance comparison plots...")
+    final_results = df.loc[df.groupby(['algo', 'function', 'dim', 'n_points', 'n_cores', 'run']).iteration.idxmax()]
+
+    for (func, dim, n_points), group in final_results.groupby(['function', 'dim', 'n_points']):
+        # Boxplot for final best value (log scale)
+        plt.figure(figsize=(10, 6))
+        sns.boxplot(data=group, x='algo', y='best_value', hue='n_cores')
+        plt.title(f'Final Best Value on {func} (dim={dim}, n_points={n_points})')
+        plt.ylabel('Final Best Value (log scale)')
+        plt.xlabel('Algorithm')
+        plt.yscale('log')
+        plt.grid(True, which="both", ls="--")
+        plt.savefig(f'final_value_{func}_dim{dim}_npts{n_points}.png')
+        plt.close()
+
+        # Boxplot for execution time
+        plt.figure(figsize=(10, 6))
+        sns.boxplot(data=group, x='algo', y='time', hue='n_cores')
+        plt.title(f'Execution Time on {func} (dim={dim}, n_points={n_points})')
+        plt.ylabel('Execution Time (s)')
+        plt.xlabel('Algorithm')
+        plt.grid(True, axis='y')
+        plt.savefig(f'exec_time_{func}_dim{dim}_npts{n_points}.png')
+        plt.close()
+
+# --- Main ---
+
+def main():
+    """Main function to load data and generate all plots."""
+    script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in locals() else '.'
+    df = load_data()
+    if df.empty:
         return
 
-    bucket = defaultdict(list)
-    for x_arr, y_arr in curves:
-        for xi, yi in zip(x_arr, y_arr):
-            bucket[xi].append(yi)
-
-    xs = np.array(sorted(bucket.keys()))
-    medians = np.array([np.median(bucket[xv]) for xv in xs])
-
-    plt.figure(figsize=(10, 6))
-    plt.plot(xs, medians, label="median y(x)")
-
-    plt.xlabel(x)
-    plt.ylabel(y)
-    plt.title(f"{y} vs {x} (median)")
-    plt.grid(True)
-    plt.legend()
-    plt.savefig(save_path, dpi=300, bbox_inches="tight")
-    plt.close()
+    # Create a directory for plots inside 'src'
+    plots_dir = os.path.join(script_dir, 'plots')
+    if not os.path.exists(plots_dir):
+        os.makedirs(plots_dir)
+    os.chdir(plots_dir)
+    
+    # Generate plots
+    plot_scalability(df)
+    plot_convergence(df)
+    plot_performance_comparison(df)
+    
+    print(f"\nPlots generated successfully in '{plots_dir}' directory.")
+    print("Please check the warnings above if some data was not found.")
+    print("\nAssumptions made:")
+    print("1. Results are in 'src/tests/<algo>/<func>/<dim>/<n_points>/<n_cores>/'")
+    print("2. Each run's convergence is in 'run_<i>.csv' (iteration,best_value)")
+    print("3. Execution times are in 'timing.csv' in the same directory, one time per run.")
 
 if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser(
-        description="Generate plots from swarm search experiment outputs."
-    )
-
-    # -------------------------------------------------------------------------
-    # Choice of plot type
-    # -------------------------------------------------------------------------
-    parser.add_argument(
-        "--mode",
-        type=str,
-        default="average",
-        choices=["average", "median"],
-        help="Type of aggregate plot to generate.",
-    )
-
-    # -------------------------------------------------------------------------
-    # x and y axis
-    # -------------------------------------------------------------------------
-    parser.add_argument(
-        "--x",
-        type=str,
-        required=True,
-        help=f"x-axis parameter (one of {DIR_PARAMS + FILE_COLUMNS})",
-    )
-
-    parser.add_argument(
-        "--y",
-        type=str,
-        required=True,
-        help=f"y-axis parameter (one of {DIR_PARAMS + FILE_COLUMNS})",
-    )
-
-    # -------------------------------------------------------------------------
-    # Fixed parameters
-    # Allow: test_f, dim, n_points, n_cores, max_iter, tol, it_n, delta_x, final_t
-    # -------------------------------------------------------------------------
-    for p in DIR_PARAMS + FILE_COLUMNS:
-        parser.add_argument(
-            f"--{p}",
-            type=float,
-            help=f"Fix the parameter '{p}' to a specific value.",
-        )
-
-    # -------------------------------------------------------------------------
-    # Output file
-    # -------------------------------------------------------------------------
-    parser.add_argument(
-        "--out",
-        type=str,
-        required=True,
-        help="Output file path for the generated plot (.png recommended).",
-    )
-
-    args = parser.parse_args()
-
-    # -------------------------------------------------------------------------
-    # Build fixed_params dictionary
-    # Only include parameters the user actually provided
-    # -------------------------------------------------------------------------
-    fixed_params = {}
-    for p in DIR_PARAMS + FILE_COLUMNS:
-        val = getattr(args, p)
-        if val is not None:
-            # Convert integer-valued directory params properly
-            if p in ["dim", "n_points", "n_cores"]:
-                val = int(val)
-            fixed_params[p] = val
-
-    # -------------------------------------------------------------------------
-    # Dispatch plot type
-    # -------------------------------------------------------------------------
-    if args.mode == "average":
-        plot_average_results(fixed_params, args.x, args.y, args.out)
-    else:
-        plot_median_results(fixed_params, args.x, args.y, args.out)
+    main()

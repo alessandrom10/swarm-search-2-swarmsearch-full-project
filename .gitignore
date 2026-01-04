@@ -41,4 +41,5 @@
 *.dwo
 
 # Others
-*.txt
+tests/
+venv/

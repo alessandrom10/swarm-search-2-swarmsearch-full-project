@@ -1,9 +1,13 @@
 #include "RealCodedGA.hpp"
 #include "functions.cpp"
+#include "interfaces.hpp"
 #include <mpi.h>
 #include <iostream>
 #include <vector>
 #include <memory>
+#include <string>
+#include <unordered_map>
+#include <functional>
 
 int main(int argc, char **argv) {
     MPI_Init(&argc, &argv);
@@ -11,22 +15,38 @@ int main(int argc, char **argv) {
     int rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 
+    if (argc < 7) {
+        if (rank == 0) {
+            std::cerr << "Usage: " << argv[0] << " <dim> <population_size> <max_iter> <tol> <eta_c> <eta_m>" << std::endl;
+        }
+        MPI_Finalize();
+        return 1;
+    }
+
     // Problem Definitions
-    unsigned int dim = 30; // Using a slightly lower dimension for speed
-    std::vector<std::unique_ptr<TestFunction>> functions;
-    functions.push_back(std::make_unique<Sphere>(dim));
-    functions.push_back(std::make_unique<Rosenbrock>(dim));
-    functions.push_back(std::make_unique<Rastrigin>(dim));
-    functions.push_back(std::make_unique<Ackley>(dim));
+    unsigned int dim = std::atoi(argv[1]);
+    int population_size = std::atoi(argv[2]);
+    unsigned int max_iter = std::atoi(argv[3]);
+    double tol = std::atof(argv[4]);
+    double eta_c = std::atof(argv[5]);
+    double eta_m = std::atof(argv[6]);
+    int sync_interval = 50;
+    StopCriterion stop(max_iter, tol);
 
-    // RCGA Parameters
-    double eta_c = 20.0;
-    double eta_m = 20.0;
-    int population_size = 100; // Increased population size for harder problems
-    int sync_interval = 50;   
-    StopCriterion stop(100000, 1e-9);
+    // Factory Definition
+    std::unordered_map<std::string,
+                        std::function<std::unique_ptr<TestFunction>(unsigned int)>>
+        factory;
 
-    for (const auto& f_ptr : functions) {
+    factory["Sphere"] = [](unsigned int dim) { return std::make_unique<Sphere>(dim); };
+    factory["Rosenbrock"] = [](unsigned int dim) { return std::make_unique<Rosenbrock>(dim); };
+    factory["Rastrigin"] = [](unsigned int dim) { return std::make_unique<Rastrigin>(dim); };
+    factory["Ackley"] = [](unsigned int dim) { return std::make_unique<Ackley>(dim); };
+
+    std::vector<std::string> function_names = {"Sphere", "Rosenbrock", "Rastrigin", "Ackley"};
+
+    for (const auto& name : function_names) {
+        auto f_ptr = factory[name](dim);
         if (rank == 0) {
             std::cout << "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" << std::endl;
             std::cout << "Running RCGA on: " << f_ptr->get_name() << std::endl;
