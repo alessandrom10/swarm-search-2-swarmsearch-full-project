@@ -39,16 +39,16 @@
 
 # Default Parameters
 ALGORITHMS="all"
-N_TESTS=5
-DIMS="3 4"
-N_POINTS="50 100"
-MAX_ITERS="100"
+N_TESTS=10
+DIMS="2 10 30"
+N_POINTS="50 100 200"
+MAX_ITERS="10000"
 ERROR_TOLS="0.001"
 ETA_C_VALUES="20.0"
 ETA_M_VALUES="20.0"
-CMAES_V="1"
+CMAES_V="1 2"
 N_CORES="1 2 4"
-FUNCTIONS="all"
+FUNCTIONS="Sphere Rosenbrock Rastrigin Schwefel Griewank HappyCat"
 
 # Function Definitions
 

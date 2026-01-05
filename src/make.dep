@@ -1,7 +1,3 @@
-RealCodedGA_parallel.o: RealCodedGA_parallel.cpp RealCodedGA.hpp \
- interfaces.hpp
-RealCodedGA_serial.o: RealCodedGA_serial.cpp RealCodedGA.hpp \
- interfaces.hpp
 cmaes_mpi.o: cmaes_mpi.cpp interfaces.hpp /usr/include/eigen3/Eigen/Dense \
  /usr/include/eigen3/Eigen/Core \
  /usr/include/eigen3/Eigen/src/Core/util/DisableStupidWarnings.h \
@@ -393,3 +389,7 @@ main_rcga_serial.o: main_rcga_serial.cpp RealCodedGA.hpp interfaces.hpp \
  functions.cpp
 pso_mpi.o: pso_mpi.cpp interfaces.hpp
 pso_serial.o: pso_serial.cpp interfaces.hpp
+RealCodedGA_parallel.o: RealCodedGA_parallel.cpp RealCodedGA.hpp \
+ interfaces.hpp
+RealCodedGA_serial.o: RealCodedGA_serial.cpp RealCodedGA.hpp \
+ interfaces.hpp

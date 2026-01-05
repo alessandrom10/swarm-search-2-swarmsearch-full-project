@@ -4,39 +4,6 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 from collections import defaultdict
 
-def plot_xy(x, y, x_name="x", y_name="y", save_path="plot.png"):
-    plt.figure()
-    plt.plot(x, y)
-    plt.xlabel(x_name)
-    plt.ylabel(y_name)
-    plt.title(f"{y_name} vs {x_name}")
-    plt.grid(True)
-    plt.savefig(save_path, dpi=300, bbox_inches="tight")
-    plt.close()
-
-
-def plot_result_file(file_path, x_col, y_col, output_plot_path):
-    with open(file_path, "r") as f:
-        header_line = f.readline().strip()
-
-    column_names = header_line.split()
-
-    if x_col >= len(column_names) or y_col >= len(column_names):
-        raise ValueError("x_col or y_col is out of range.")
-
-    x_name = column_names[x_col]
-    y_name = column_names[y_col]
-
-    data = np.loadtxt(file_path, skiprows=1)
-    if data.ndim == 1:
-        data = data.reshape(1, -1)
-
-    x = data[:, x_col]
-    y = data[:, y_col]
-
-    plot_xy(x, y, x_name=x_name, y_name=y_name, save_path=output_plot_path)
-
-
 # -----------------------------------------------------------------------------
 # Updated Columns and Directory Parameters
 # -----------------------------------------------------------------------------
@@ -47,8 +14,8 @@ FILE_COLUMNS = ["max_iter", "tol", "it_n", "delta_x", "final_t"]
 
 # Directory structure NO LONGER includes stop_idx
 # It is now ONLY:
-#   test_f / dim / n_points / n_cores /
-DIR_PARAMS = ["test_f", "dim", "n_points", "n_cores"]
+#   algo / test_f / dim / n_points / n_cores /
+DIR_PARAMS = ["algo", "test_f", "dim", "n_points", "n_cores"]
 
 
 def load_file_data(file_path):
@@ -61,8 +28,9 @@ def load_file_data(file_path):
 
 
 def extract_dir_params(path_parts):
-    """Extract directory parameters from path parts (NO stop_idx)."""
+    """Extract directory parameters from path parts."""
     return {
+        "algo": path_parts[-5],
         "test_f": path_parts[-4],
         "dim": int(path_parts[-3]),
         "n_points": int(path_parts[-2]),
@@ -70,119 +38,225 @@ def extract_dir_params(path_parts):
     }
 
 
-def satisfies_fixed_params(dir_params, file_data, fixed_params):
+def satisfies_fixed_params(file_data, fixed_params, compare, compare_values):
     header, data = file_data
 
     for key, val in fixed_params.items():
-
-        # -----------------------------
-        # Parameters coming from folders
-        # -----------------------------
-        if key in DIR_PARAMS:
-            if dir_params[key] != val:
-                return False
-
         # -----------------------------
         # Parameters coming from file columns
         # -----------------------------
-        elif key in FILE_COLUMNS:
+        if key in FILE_COLUMNS:
             idx = header.index(key)
             if not np.allclose(data[:, idx], val):
                 return False
-
+        elif key in DIR_PARAMS:
+            continue
         else:
             raise ValueError(f"Unknown fixed parameter: {key}")
+        
+    if compare_values[0] == False and str(compare) in FILE_COLUMNS:
+        idx = header.index(str(compare))
+        flag = False
+        for el in compare_values[1]:
+            if np.allclose(data[:, idx], float(el)):
+                flag = True
+        
+        return flag
+
 
     return True
 
-
-def extract_x(dir_params, file_data, x):
+def actually_finished(file_data):
     header, data = file_data
 
-    if x in DIR_PARAMS:
-        return np.array([float(dir_params[x])] * len(data))
+    converged = float(data[-1][1]) >= float(data[-1][3])
 
-    if x in FILE_COLUMNS:
-        return data[:, header.index(x)]
-
-    raise ValueError(f"Unknown x parameter: {x}")
+    return converged
 
 
-def extract_y(dir_params, file_data, y):
+def extract_data(dir_params, file_data, x, all):
     header, data = file_data
 
-    if y in DIR_PARAMS:
-        return np.array([float(dir_params[y])] * len(data))
+    if all:
+        if x in DIR_PARAMS:
+            return np.array([float(dir_params[x])] * len(data))
 
-    if y in FILE_COLUMNS:
-        return data[:, header.index(y)]
+        if x in FILE_COLUMNS:
+            return data[:, header.index(x)]
+    else: 
+        if x in DIR_PARAMS:
+            return np.array([float(dir_params[x])])
 
-    raise ValueError(f"Unknown y parameter: {y}")
+        if x in FILE_COLUMNS:
+            return np.array([data[-1, header.index(x)]])
 
+    raise ValueError(f"Unknown parameter: {x}")
+
+
+def stop_searching(fixed_params, key, dir, compare, compare_values):
+    if not dir.is_dir():
+        return True
+
+    if key in fixed_params:
+        if key != "algo" and str(fixed_params[key]) != dir.name:
+            return True
+        if key == "algo" and str(fixed_params[key]) not in dir.name:
+            return True
+        
+    
+    if compare_values[0] == False and str(compare) == key and str(dir.name) not in compare_values[1]:
+        return True
+    
+    return False
 
 # -----------------------------------------------------------------------------
 # Aggregated Plots
 # -----------------------------------------------------------------------------
 
-def plot_average_results(fun_name, fixed_params, x, y, save_path):
+def plot_average_results(fixed_params, x, y, req_finished, compare, compare_values, save_path, scalex, scaley):
     tests_dir = Path("./tests")
+    required_finish = bool(req_finished)
     curves = []
 
-    test_f_dir = tests_dir / Path(fun_name)
+    # Tracking, if necessary, all the compare values that will compared upon
+    if compare is None or compare_values is None:
+        compare_values_info = [True]
+        if compare is not None:
+            curves = defaultdict()
+    else:
+        compare_values_info = [False, compare_values]
+        curves = {str(el): [] for el in compare_values}
 
-    for dim_dir in test_f_dir.iterdir():
-        if not dim_dir.is_dir(): continue
+    potential = 0
+    discarded = 0
 
-        for np_dir in dim_dir.iterdir():
-            if not np_dir.is_dir(): continue
+    for algo_dir in tests_dir.iterdir():            
+        if stop_searching(fixed_params, "algo", algo_dir, compare, compare_values_info):
+            continue
 
-            for nc_dir in np_dir.iterdir():
-                if not nc_dir.is_dir(): continue
+        for test_f_dir in algo_dir.iterdir():
+            if stop_searching(fixed_params, "test_f", test_f_dir, compare, compare_values_info):
+                continue
 
-                dir_params = extract_dir_params(nc_dir.parts)
+            for dim_dir in test_f_dir.iterdir():
+                if stop_searching(fixed_params, "dim", dim_dir, compare, compare_values_info):
+                    continue
 
-                for file in nc_dir.glob("*.txt"):
-                    header, data = load_file_data(file)
-                    file_data = (header, data)
-
-                    if not satisfies_fixed_params(dir_params, file_data, fixed_params):
+                for np_dir in dim_dir.iterdir():
+                    if stop_searching(fixed_params, "n_points", np_dir, compare, compare_values_info):
                         continue
+                
+                    for nc_dir in np_dir.iterdir():
+                        if stop_searching(fixed_params, "n_cores", nc_dir, compare, compare_values_info):
+                            continue
+                        
+                        dir_params = extract_dir_params(nc_dir.parts)
 
-                    x_arr = extract_x(dir_params, file_data, x)
-                    y_arr = extract_y(dir_params, file_data, y)
+                        for file in nc_dir.glob("*.txt"):
+                            header, data = load_file_data(file)
+                            file_data = (header, data)
 
-                    curves.append((x_arr, y_arr))
+                            if not satisfies_fixed_params(file_data, fixed_params, compare, compare_values_info):
+                                continue
+                            
+                            # At this point, only if the test did not converge the
+                            # run is discarded
+                            potential += 1
+
+                            if required_finish and not actually_finished(file_data):
+                                discarded += 1
+                                continue
+
+                            # If not present, we need to update the list of possible values for the comparison
+                            if compare_values_info[0]:
+                                if compare in DIR_PARAMS:
+                                    if str(dir_params[compare]) not in curves.keys():
+                                        curves[str(dir_params[compare])] = []
+                                    
+                            
+                            # Only if the number of iterations is considered on the x axis
+                            # it makes sense to take all points. Otherwise, only the last needs to be considered.
+                            if x == "it_n":
+                                x_arr = extract_data(dir_params, file_data, x, True)
+                                y_arr = extract_data(dir_params, file_data, y, True)
+                            else:
+                                x_arr = extract_data(dir_params, file_data, x, False)
+                                y_arr = extract_data(dir_params, file_data, y, False)
+                            
+                            if compare is not None:
+                                curves[str(dir_params[compare])].append((x_arr, y_arr))
+                            else: 
+                                curves.append((x_arr, y_arr))
+
+    frac_discarded = 0
 
     # If nothing matched, avoid empty plot
     if not curves:
         print(f"[WARNING] No matching runs found for {fixed_params}. Empty plot skipped.")
-        return
-
-    bucket = defaultdict(list)
-    for x_arr, y_arr in curves:
-        for xi, yi in zip(x_arr, y_arr):
-            bucket[xi].append(yi)
-
-    xs = np.array(sorted(bucket.keys()))
-    means = np.array([np.mean(bucket[xv]) for xv in xs])
-    stds  = np.array([np.std(bucket[xv]) for xv in xs])
-
-    upper = means + 2 * stds
-    lower = means - 2 * stds
-
+        return 1
+    
     plt.figure(figsize=(10, 6))
-    plt.plot(xs, means, label="mean y(x)")
-    plt.fill_between(xs, lower, upper, alpha=0.3, label="±2σ band")
 
-    plt.xlabel(x)
-    plt.ylabel(y)
-    plt.title(f"{y} vs {x} (mean ± 2σ)")
+    if compare is not None:
+        for compare_value, value_list in curves.items():
+            bucket = defaultdict(list)
+            for x_arr, y_arr in value_list:
+                for xi, yi in zip(x_arr, y_arr):
+                    bucket[xi].append(yi)
+
+            xs = np.array(sorted(bucket.keys()))
+
+            means = np.array([np.mean(bucket[xv]) for xv in xs])
+            stds  = np.array([np.std(bucket[xv]) for xv in xs])
+
+            upper = means + 2 * stds
+            lower = means - 2 * stds
+            
+
+            plt.plot(xs, means, label=compare + " = " + compare_value)
+            plt.fill_between(xs, lower, upper, alpha=0.3)
+    else: 
+        bucket = defaultdict(list)
+        for x_arr, y_arr in curves:
+            for xi, yi in zip(x_arr, y_arr):
+                bucket[xi].append(yi)
+
+        xs = np.array(sorted(bucket.keys()))
+
+        means = np.array([np.mean(bucket[xv]) for xv in xs])
+        stds  = np.array([np.std(bucket[xv]) for xv in xs])
+
+        upper = means + 2 * stds
+        lower = means - 2 * stds
+        
+
+        plt.plot(xs, means)
+        plt.fill_between(xs, lower, upper, alpha=0.3)
+
+
+    xlegend = int(logxscale) * " (log scale)"
+    ylegend = int(logyscale) * " (log scale)"
+    plt.xlabel(x + xlegend)
+    plt.ylabel(y + ylegend)
+
+    title = "Plotting " + y + " vs " + x + " (mean ± 2σ) with settings:\n\n" 
+    for key, value in fixed_params.items():
+        title += key + ": " + str(value) + "    "
+    plt.title(title)
     plt.grid(True)
-    plt.legend()
-    plt.savefig(save_path, dpi=300, bbox_inches="tight")
+    if scalex:
+        plt.xscale("log")
+    if scaley:
+        plt.yscale("log")
+
+    plt.savefig("plots/" + save_path, dpi=300, bbox_inches="tight")
     plt.close()
 
+    if (potential > 0):
+        frac_discarded = discarded / potential
+    return frac_discarded
 
+'''
 def plot_median_results(fun_name, fixed_params, x, y, save_path):
     tests_dir = Path("./tests")
     curves = []
@@ -237,17 +311,19 @@ def plot_median_results(fun_name, fixed_params, x, y, save_path):
     plt.legend()
     plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close()
+'''
 
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Generate plots from swarm search experiment outputs."
+        description="Generate plots from experiment outputs.\n All the non-fixed parameter will be averaged upon."
     )
 
     # -------------------------------------------------------------------------
     # Choice of plot type
     # -------------------------------------------------------------------------
+    '''
     parser.add_argument(
         "--mode",
         type=str,
@@ -255,6 +331,7 @@ if __name__ == "__main__":
         choices=["average", "median"],
         help="Type of aggregate plot to generate.",
     )
+    '''
 
     # -------------------------------------------------------------------------
     # x and y axis
@@ -275,44 +352,143 @@ if __name__ == "__main__":
 
     # -------------------------------------------------------------------------
     # Fixed parameters
-    # Allow: test_f, dim, n_points, n_cores, max_iter, tol, it_n, delta_x, final_t
+    # Allowed: algo, test_f, dim, n_points, n_cores, max_iter, tol
     # -------------------------------------------------------------------------
     for p in DIR_PARAMS + FILE_COLUMNS:
+        if p in ["it_n", "delta_x", "final_t"]:
+            continue
+
         parser.add_argument(
             f"--{p}",
-            type=float,
+            type=str,
             help=f"Fix the parameter '{p}' to a specific value.",
         )
 
     # -------------------------------------------------------------------------
+    # Actually finished
+    # Allowed: 0, 1
+    # -------------------------------------------------------------------------
+    parser.add_argument(
+        "--finished",
+        type=int,
+        help="1: only runs that converged will be considered. 0: all of them",
+    )
+
+    # -------------------------------------------------------------------------
+    # Use log scale on x axis
+    # -------------------------------------------------------------------------
+    parser.add_argument(
+        "--logxscale",
+        type=int,
+        help="1: Use log scale on x axis. 0: use linear scale",
+    )
+
+     # -------------------------------------------------------------------------
+    # Use log scale on y axis
+    # -------------------------------------------------------------------------
+    parser.add_argument(
+        "--logyscale",
+        type=int,
+        help="1: Use log scale on y axis. 0: use linear scale",
+    )
+
+    # -------------------------------------------------------------------------
+    # Comparison parameter
+    # Allowed: algo, f, dim, n_points, n_cores, max_iter, tol
+    # Not allowed: x, y or anything fixed
+    # -------------------------------------------------------------------------
+    parser.add_argument(
+        "--compare",
+        type=str,
+        help=f"Insert the parameter you want to compare across. All plots will be on the same graph.\nDo not insert the same value of x, y or any fixed parameter. Possible values: {DIR_PARAMS}",
+    )
+
+    # -------------------------------------------------------------------------
+    # Comparison parameter values
+    # Allowed: value related to the compare parameter
+    # -------------------------------------------------------------------------
+    parser.add_argument(
+        "--compare_only",
+        type=str,
+        help="Insert the values of the compare parameters you want to consider.\nIf absent, all possible values will be taken in consideration.",
+    )
+
+    # -------------------------------------------------------------------------
     # Output file
     # -------------------------------------------------------------------------
+    '''
     parser.add_argument(
         "--out",
         type=str,
         required=True,
         help="Output file path for the generated plot (.png recommended).",
     )
-
+    '''
     args = parser.parse_args()
+    no_error = True
 
     # -------------------------------------------------------------------------
     # Build fixed_params dictionary
     # Only include parameters the user actually provided
     # -------------------------------------------------------------------------
     fixed_params = {}
+    output_name = ""
     for p in DIR_PARAMS + FILE_COLUMNS:
+        if p in ["it_n", "delta_x", "final_t"]:
+            continue
+
         val = getattr(args, p)
         if val is not None:
+            # Update output name
+            output_name += p + "-" + val + "---" 
+
             # Convert integer-valued directory params properly
-            if p in ["dim", "n_points", "n_cores"]:
+            if p in ["dim", "n_points", "n_cores", "max_iter"]:
                 val = int(val)
+            elif p in ["tol"]:
+                val = float(val)
             fixed_params[p] = val
 
+    # Correctness checking for compare variable
+    if getattr(args, "compare") is not None:
+        if args.compare == args.x or args.compare == args.y:
+            print("Error, you cannot compare the variables you are plotting x or y on")
+            no_error = False
+
+        if args.compare in fixed_params.keys():
+            print("Error, you cannot compare the variables you fixed")
+            no_error = False
+
+        
+        if args.compare not in DIR_PARAMS:
+            print("Error, you cannot compare on this variable")
+            no_error = False
+
+        if getattr(args, "compare_only") is not None:
+            args.compare_only = args.compare_only.split()
+
+        output_name += "comp_" + args.compare + "---"
+
+    if getattr(args, "finished") is not None and args.finished == 1:
+        output_name += "finished---"
+
+    output_name = output_name[:-3]
+
+    # Correct axis scale
+    logxscale = False
+    logyscale = False
+
+    if getattr(args, "logxscale") is not None and args.logxscale == 1:
+        logxscale = True
+
+    if getattr(args, "logyscale") is not None and args.logyscale == 1:
+        logyscale = True
     # -------------------------------------------------------------------------
     # Dispatch plot type
     # -------------------------------------------------------------------------
-    if args.mode == "average":
-        plot_average_results(fixed_params, args.x, args.y, args.out)
-    else:
-        plot_median_results(fixed_params, args.x, args.y, args.out)
+    #if args.mode == "average":
+    if no_error:
+        discarded = plot_average_results(fixed_params, args.x, args.y, args.finished, args.compare, args.compare_only, output_name, logxscale, logyscale)
+    #else:
+    #    plot_median_results(fixed_params, args.x, args.y, args.out)
+        print(f"A fraction of {discarded} tests did not actually converge and were not plotted")
