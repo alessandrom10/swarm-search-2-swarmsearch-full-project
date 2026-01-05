@@ -18,6 +18,18 @@ FILE_COLUMNS = ["max_iter", "tol", "it_n", "delta_x", "final_t"]
 DIR_PARAMS = ["algo", "test_f", "dim", "n_points", "n_cores"]
 
 
+# Algo directory names are too expressive, and they need to be remapped in order to be actually usable
+algo_name = {"cmaes_mpi_1": "cmaes", "cmaes_mpi_2": "cmaes", "cmaes_serial": "cmaes", "pso_serial": "pso", "pso_mpi": "pso", "rcga_serial": "rcga", "rcga_mpi": "rcga"}
+
+def compare_name(key, value):
+    if key == "algo":
+        return algo_name[value]
+    
+    else: 
+        return str(value)
+
+
+
 def load_file_data(file_path):
     with open(file_path, "r") as f:
         header = f.readline().strip().split()
@@ -98,13 +110,10 @@ def stop_searching(fixed_params, key, dir, compare, compare_values):
         return True
 
     if key in fixed_params:
-        if key != "algo" and str(fixed_params[key]) != dir.name:
-            return True
-        if key == "algo" and str(fixed_params[key]) not in dir.name:
+        if str(fixed_params[key]) != compare_name(key, dir.name):
             return True
         
-    
-    if compare_values[0] == False and str(compare) == key and str(dir.name) not in compare_values[1]:
+    if compare_values[0] == False and str(compare) == key and compare_name(key, dir.name) != compare_values[1]:
         return True
     
     return False
@@ -169,10 +178,8 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
 
                             # If not present, we need to update the list of possible values for the comparison
                             if compare_values_info[0]:
-                                if compare in DIR_PARAMS:
-                                    if str(dir_params[compare]) not in curves.keys():
-                                        curves[str(dir_params[compare])] = []
-                                    
+                                if compare_name(compare, dir_params[compare]) not in curves.keys():
+                                    curves[compare_name(compare, dir_params[compare])] = []
                             
                             # Only if the number of iterations is considered on the x axis
                             # it makes sense to take all points. Otherwise, only the last needs to be considered.
@@ -184,7 +191,7 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
                                 y_arr = extract_data(dir_params, file_data, y, False)
                             
                             if compare is not None:
-                                curves[str(dir_params[compare])].append((x_arr, y_arr))
+                                curves[compare_name(compare, dir_params[compare])].append((x_arr, y_arr))
                             else: 
                                 curves.append((x_arr, y_arr))
 
@@ -215,6 +222,7 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
 
             plt.plot(xs, means, label=compare + " = " + compare_value)
             plt.fill_between(xs, lower, upper, alpha=0.3)
+            plt.legend()
     else: 
         bucket = defaultdict(list)
         for x_arr, y_arr in curves:

@@ -571,7 +571,7 @@ public:
 class Schwefel : public TestFunction {
 public:
   Schwefel(unsigned int dim)
-      : TestFunction(dim, " Schwefel", std::pair<double, double>{-500.0, 500.0},
+      : TestFunction(dim, "Schwefel", std::pair<double, double>{-500.0, 500.0},
                      std::vector<double>(dim, 420.968746359982025)) {}
   double value(const std::vector<double> &x) const override {
     if (x.empty())
