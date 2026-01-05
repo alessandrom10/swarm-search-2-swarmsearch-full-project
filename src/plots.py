@@ -129,7 +129,7 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
 
     # Tracking, if necessary, all the compare values that will compared upon
     if compare is None or compare_values is None:
-        compare_values_info = [True]
+        compare_values_info = [True, compare is not None]
         if compare is not None:
             curves = defaultdict()
     else:
@@ -177,7 +177,7 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
                                 continue
 
                             # If not present, we need to update the list of possible values for the comparison
-                            if compare_values_info[0]:
+                            if compare_values_info[0] and compare_values_info[1]:
                                 if compare_name(compare, dir_params[compare]) not in curves.keys():
                                     curves[compare_name(compare, dir_params[compare])] = []
                             
