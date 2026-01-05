@@ -1,6 +1,7 @@
 # Heavy output
 plots
 tests
+venv
 
 # Prerequisites
 *.d
