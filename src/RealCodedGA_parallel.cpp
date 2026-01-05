@@ -83,12 +83,18 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     MPI_Comm_size(MPI_COMM_WORLD, &num_procs);
 
+    int local_pop_size = population_size / num_procs;
+    int remainder = population_size % num_procs;
+    if (rank < remainder) {
+        local_pop_size++;
+    }
+
     std::mt19937 gen(rank); // Seed with rank for different random numbers
     std::uniform_real_distribution<> dis(f.get_domain().first, f.get_domain().second);
 
     // Initialize sub-population
-    std::vector<Individual> population(population_size);
-    for (int i = 0; i < population_size; ++i) {
+    std::vector<Individual> population(local_pop_size);
+    for (int i = 0; i < local_pop_size; ++i) {
         std::vector<double> chrom(f.dim);
         for (unsigned int j = 0; j < f.dim; ++j) {
             chrom[j] = dis(gen);
@@ -121,14 +127,15 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
 
         // Selection
         std::vector<Individual> parents;
-        for (int i = 0; i < population_size; ++i) {
+        for (int i = 0; i < local_pop_size; ++i) {
             parents.push_back(binaryTournamentSelection(population, gen));
         }
         
         // Crossover and mutation
         std::vector<Individual> offspring;
-        for (int i = 0; i < population_size; i += 2) {
-            std::vector<Individual> children = simulatedBinaryCrossover(parents[i], parents[i+1], eta_c, gen);
+        offspring.reserve(local_pop_size);
+        for (size_t i = 0; i < parents.size() / 2; ++i) {
+            std::vector<Individual> children = simulatedBinaryCrossover(parents[2*i], parents[2*i+1], eta_c, gen);
             polynomialMutation(children[0], eta_m, f.get_domain(), gen);
             polynomialMutation(children[1], eta_m, f.get_domain(), gen);
             children[0].fitness = f.value(children[0].chromosome);
@@ -146,7 +153,7 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
                 return a.fitness < b.fitness;
             });
         
-        population.assign(combined_population.begin(), combined_population.begin() + population_size);
+        population.assign(combined_population.begin(), combined_population.begin() + local_pop_size);
 
         local_best = get_best_individual(population);
 
@@ -188,6 +195,6 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
     MPI_Bcast(final_best_chrom.data(), f.dim, MPI_DOUBLE, global_min.rank, MPI_COMM_WORLD);
     double final_fitness = f.value(final_best_chrom);
     
-    return OutputObject("rcga_mpi", f.function_name, f.dim, population_size * num_procs, final_best_chrom, f.get_true_solution(),
+    return OutputObject("rcga_mpi", f.function_name, f.dim, population_size, final_best_chrom, f.get_true_solution(),
                         final_fitness, conv_history, num_procs, end_time - start_time, iter, stop);
 }
