@@ -38,11 +38,23 @@
 # -----------------------------------------------------------------------------
 
 # Default Parameters
+#ALGORITHMS="all"
+#N_TESTS=5
+#DIMS="3 4"
+#N_POINTS="50 100"
+#MAX_ITERS="10000"
+#ERROR_TOLS="0.001"
+#ETA_C_VALUES="20.0"
+#ETA_M_VALUES="20.0"
+#N_CORES="1 2 4"
+#FUNCTIONS="all"
+
+# Recommended Academic Parameters
 ALGORITHMS="all"
-N_TESTS=5
-DIMS="3 4"
-N_POINTS="50 100"
-MAX_ITERS="100"
+N_TESTS=10              # Minimum for decent averages
+DIMS="2 10 30"          # Small, Medium, Large
+N_POINTS="50 100 200"   # Varied density
+MAX_ITERS="10000"
 ERROR_TOLS="0.001"
 ETA_C_VALUES="20.0"
 ETA_M_VALUES="20.0"
@@ -189,7 +201,7 @@ echo ""
 
 
 # 3. Generate plots
-echo "=== Generating plots ==="
-make run_plots
+#echo "=== Generating plots ==="
+#make run_plots
 
-echo "Script finished."
+#echo "Script finished."
