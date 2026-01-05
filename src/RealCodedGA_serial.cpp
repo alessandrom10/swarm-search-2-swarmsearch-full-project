@@ -99,7 +99,14 @@ OutputObject rcga_serial(const TestFunction& f, const StopCriterion& stop, doubl
     int iter = 0;
     auto start_time = std::chrono::high_resolution_clock::now();
 
-    while (!stop.should_stop(iter, f.error(global_best.chromosome))) {
+    while (true) {
+        double current_error = f.error(global_best.chromosome);
+        conv_history.push_back(current_error);
+
+        if (stop.should_stop(iter, current_error)) {
+            break;
+        }
+
         // SELECTION
         std::vector<Individual> parents;
         for (int i = 0; i < population_size; ++i) {
@@ -131,7 +138,6 @@ OutputObject rcga_serial(const TestFunction& f, const StopCriterion& stop, doubl
 
         global_best = get_best_individual(population);
 
-        conv_history.push_back(global_best.fitness);
         iter++;
     }
 

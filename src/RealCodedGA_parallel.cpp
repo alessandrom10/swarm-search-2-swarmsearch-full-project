@@ -109,7 +109,16 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
         int rank;
     } local_min, global_min;
 
-    while (!stop.should_stop(iter, f.error(global_best.chromosome))) {
+    while (true) {
+        double current_error = f.error(global_best.chromosome);
+        if (rank == 0) {
+            conv_history.push_back(current_error);
+        }
+
+        if (stop.should_stop(iter, current_error)) {
+            break;
+        }
+
         // Selection
         std::vector<Individual> parents;
         for (int i = 0; i < population_size; ++i) {
@@ -161,9 +170,6 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
             }
         }
         
-        if (rank == 0) {
-            conv_history.push_back(global_best.fitness);
-        }
         iter++;
     }
 
