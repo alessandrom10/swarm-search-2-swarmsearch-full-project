@@ -81,16 +81,28 @@ class StopCriterion
 {
   int max_iterations;
   double tol;
+  double max_time;
 
 public:
   StopCriterion(int max_iter, double tolerance)
       : max_iterations(max_iter), tol(tolerance) {}
+  StopCriterion(int max_iter, double tolerance, double time)
+    : max_iterations(max_iter), tol(tolerance), max_time(time) {}
 
   /// @brief Checks if stopping condition is met
   bool should_stop(int current_iter, double current_error_metric) const
   {
     if (current_iter >= max_iterations) return true;
     if (abs(current_error_metric) < tol) return true;
+    return false;
+  }
+
+  /// @brief Checks if stopping condition is met
+  bool should_stop(int current_iter, double current_error_metric, double elapsed_time) const
+  {
+    if (current_iter >= max_iterations) return true;
+    if (abs(current_error_metric) < tol) return true;
+    if (elapsed_time >= max_time) return true;
     return false;
   }
 
