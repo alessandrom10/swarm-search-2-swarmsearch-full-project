@@ -36,7 +36,7 @@ COMMON_SRCS := $(filter-out \
 	pso_serial.cpp pso_mpi.cpp \
 	RealCodedGA_parallel.cpp RealCodedGA_serial.cpp \
 	cmaes_serial.cpp cmaes_mpi.cpp \
-	de_serial.cpp de_mpi.cpp, \
+	de_serial.cpp de_parallel.cpp, \
 	$(wildcard *.cpp))
 
 # PSO serial
