@@ -96,15 +96,15 @@ fi
 # Main Execution
 
 # 1. Clean up previous runs and build executables
-#echo "=== Building executables ==="
-#if [ -f "Makefile" ]; then
-#    make distclean
-#    make all
-#else
-#    echo "Makefile not found. Skipping build."
-#    exit 1
-#fi
-#echo ""
+echo "=== Building executables ==="
+if [ -f "Makefile" ]; then
+    make distclean
+    make all
+else
+    echo "Makefile not found. Skipping build."
+    exit 1
+fi
+echo ""
 
 # 2. Run tests
 echo "=== Running tests ==="
