@@ -40,10 +40,10 @@
 # Default Parameters
 ALGORITHMS="all"
 N_TESTS=5
-DIMS="2 10 30"
-N_POINTS="50 100 200"
-MAX_ITERS="10000"
-ERROR_TOLS="0.001"
+DIMS="200"
+N_POINTS="100"
+MAX_ITERS="1000000000"
+ERROR_TOLS="0.0000001"
 ETA_C_VALUES="20.0"
 ETA_M_VALUES="20.0"
 CMAES_V="1 2"
@@ -70,7 +70,7 @@ while [[ $# -gt 0 ]]; do
         --eta_m_values) shift; ETA_M_VALUES=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do ETA_M_VALUES+="$1 "; shift; done;; 
         --cmaes_v) shift; CMAES_V=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do CMAES_V+="$1 "; shift; done;; 
         --n_cores) shift; N_CORES=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do N_CORES+="$1 "; shift; done;; 
-        --functions) shift; FUNCTIONS=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do FUNCTIONS+="$1,"; shift; done; FUNCTIONS=${FUNCTIONS%,};; 
+        --functions) shift; FUNCTIONS=""; while [[ $# -gt 0 && ! "$1" =~ ^-- ]]; do FUNCTIONS+="$1,"; shift; done;; 
         --help) show_help;; 
         *) 
             echo "Unknown parameter: $1"
@@ -96,46 +96,18 @@ fi
 # Main Execution
 
 # 1. Clean up previous runs and build executables
-echo "=== Building executables ==="
-if [ -f "Makefile" ]; then
-    make distclean
-    make all
-else
-    echo "Makefile not found. Skipping build."
-    exit 1
-fi
-echo ""
+#echo "=== Building executables ==="
+#if [ -f "Makefile" ]; then
+#    make distclean
+#    make all
+#else
+#    echo "Makefile not found. Skipping build."
+#    exit 1
+#fi
+#echo ""
 
 # 2. Run tests
 echo "=== Running tests ==="
-param_file="./run_parameters.json"
-
-# Save parameter combinations in JSON for the plotting script
-echo "[" > "$param_file"
-first_entry=true
-for dim_val in $DIMS; do
-    for npts in $N_POINTS; do
-        for maxit in $MAX_ITERS; do
-            for etol in $ERROR_TOLS; do
-                for etac in $ETA_C_VALUES; do
-                    for etam in $ETA_M_VALUES; do
-                        for cmaes_v in $CMAES_V; do
-                            for ncore in $N_CORES; do
-                                if ! $first_entry; then
-                                    echo "," >> "$param_file"
-                                fi
-                                first_entry=false
-                                echo "  {\"dim\": $dim_val, \"n_points\": $npts, \"max_iter\": $maxit, \"error_tol\": $etol, \"eta_c\": $etac, \"eta_m\": $etam, \"cmaes_v\": $cmaes_v \"n_cores\": $ncore}" >> "$param_file"
-                            done
-                        done
-                    done
-                done
-            done
-        done
-    done
-done
-echo "]" >> "$param_file"
-
 
 for algo in $algos_to_run; do
     echo "--- Algorithm: $algo ---"
@@ -152,27 +124,24 @@ for algo in $algos_to_run; do
                                         for ((i=0; i<N_TESTS; i++)); do
                                             echo "RUN $i: algo=$algo dim=$dim_val n_points=$npts max_iter=$maxit tol=$etol eta_c=$etac eta_m=$etam cmaes_v=$cmaes_v n_cores=$ncore function=$function"
 
-                                        if [[ "$ncore" -eq 1 ]]; then
-                                            # SERIAL
-                                            case "$algo" in
-                                                pso) timeout 10s ./main_pso_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$FUNCTIONS" ;; 
-                                                rcga) timeout 10s ./main_rcga_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$FUNCTIONS" ;; 
-                                                cmaes) timeout 10s ./main_cmaes_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$FUNCTIONS"
-    ;;
-                                                *) echo "Unknown algorithm: $algo"
-    ;;
-                                            esac
-                                        else
-                                            # PARALLEL
-                                            case "$algo" in
-                                                pso) timeout 10s mpiexec -np "$ncore" ./main_pso_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$FUNCTIONS" ;; 
-                                                rcga) timeout 10s mpiexec -np "$ncore" ./main_rcga_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$FUNCTIONS" ;; 
-                                                cmaes) timeout 10s mpiexec -np "$ncore" ./main_cmaes_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$cmaes_v" "$FUNCTIONS"
-    ;;
-                                                *) echo "Unknown algorithm: $algo"
-    ;;
-                                            esac
-                                        fi
+                                            if [[ "$ncore" -eq 1 ]]; then
+                                                # SERIAL
+                                                case "$algo" in
+                                                    pso) timeout 3m ./main_pso_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
+                                                    rcga) timeout 3m ./main_rcga_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
+                                                    cmaes) timeout 3m ./main_cmaes_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function";;
+                                                    *) echo "Unknown algorithm: $algo";;
+                                                esac
+                                            else
+                                                # PARALLEL
+                                                case "$algo" in
+                                                    pso) timeout 3m mpiexec -np "$ncore" ./main_pso_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
+                                                    rcga) timeout 3m mpiexec -np "$ncore" ./main_rcga_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
+                                                    cmaes) timeout 3m mpiexec -np "$ncore" ./main_cmaes_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$cmaes_v" "$function";;
+                                                    *) echo "Unknown algorithm: $algo";;
+                                                esac
+                                            fi
+                                        done
                                     done
                                 done
                             done
@@ -187,10 +156,5 @@ done
 
 echo "All tests completed."
 echo ""
-
-
-# 3. Generate plots
-#echo "=== Generating plots ==="
-#make run_plots
 
 echo "Script finished."

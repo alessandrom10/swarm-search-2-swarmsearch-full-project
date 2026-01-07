@@ -1,6 +1,6 @@
 # Heavy output
-plots
-tests
+plots*
+tests*
 venv
 
 # Prerequisites
