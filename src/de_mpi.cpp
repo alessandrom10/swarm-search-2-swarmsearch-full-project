@@ -124,29 +124,34 @@ OutputObject de_mpi(const TestFunction& f, const StopCriterion& stop, int popula
 
     MPI_Allreduce(&local_best_info, &global_best_info, 1, MPI_DOUBLE_INT, MPI_MINLOC, MPI_COMM_WORLD);
     
-    if (rank != global_best_info.rank) {
-        std::vector<double> best_chromosome(f.dim);
-        MPI_Bcast(best_chromosome.data(), f.dim, MPI_DOUBLE, global_best_info.rank, MPI_COMM_WORLD);
-        global_best = Individual(best_chromosome);
-    }
+    // The root process for the broadcast is the one with the best individual
+    int root_rank = global_best_info.rank;
+
+    // The process with the best individual will use its chromosome, others create a placeholder
+    std::vector<double> best_chromosome_buffer = (rank == root_rank) ? global_best.chromosome : std::vector<double>(f.dim);
+
+    // All processes participate in the broadcast
+    MPI_Bcast(best_chromosome_buffer.data(), f.dim, MPI_DOUBLE, root_rank, MPI_COMM_WORLD);
+
+    // All processes now have the best chromosome and can update their global_best
+    global_best = Individual(best_chromosome_buffer);
     global_best.fitness = global_best_info.fitness;
 
     std::vector<double> conv_history;
     int iter = 0;
     
     while (true) {
+        int stop_signal = 0;
         if (rank == 0) {
             double current_error = f.error(global_best.chromosome);
             conv_history.push_back(current_error);
             if (stop.should_stop(iter, current_error)) {
-                int stop_signal = 1;
-                MPI_Bcast(&stop_signal, 1, MPI_INT, 0, MPI_COMM_WORLD);
-                break;
+                stop_signal = 1;
             }
         }
 
-        int stop_signal = 0;
         MPI_Bcast(&stop_signal, 1, MPI_INT, 0, MPI_COMM_WORLD);
+
         if (stop_signal) {
             break;
         }
@@ -202,11 +207,9 @@ OutputObject de_mpi(const TestFunction& f, const StopCriterion& stop, int popula
         
         MPI_Allgatherv(local_flat_population.data(), local_n * f.dim, MPI_DOUBLE, flat_population.data(), recvcounts.data(), displs.data(), MPI_DOUBLE, MPI_COMM_WORLD);
         
-        if(rank != 0) {
-            for(int i = 0; i < population_size; ++i) {
-                for(unsigned int j = 0; j < f.dim; ++j) {
-                    population[i].chromosome[j] = flat_population[i * f.dim + j];
-                }
+        for(int i = 0; i < population_size; ++i) {
+            for(unsigned int j = 0; j < f.dim; ++j) {
+                population[i].chromosome[j] = flat_population[i * f.dim + j];
             }
         }
         

@@ -24,15 +24,19 @@ EXEC_RCGA_PARALLEL  = main_rcga_parallel.out
 EXEC_RCGA_SERIAL    = main_rcga_serial.out
 EXEC_CMAES_SERIAL   = main_cmaes_serial.out
 EXEC_CMAES_PARALLEL = main_cmaes_parallel.out
+EXEC_DE_SERIAL      = main_de_serial.out
+EXEC_DE_PARALLEL    = main_de_parallel.out
 
 # Common source files (excluding mains and algorithm implementations)
 COMMON_SRCS := $(filter-out \
 	main_pso_serial.cpp main_pso_parallel.cpp \
 	main_rcga_parallel.cpp main_rcga_serial.cpp \
 	main_cmaes_serial.cpp main_cmaes_parallel.cpp \
+	main_de_serial.cpp main_de_parallel.cpp \
 	pso_serial.cpp pso_mpi.cpp \
 	RealCodedGA_parallel.cpp RealCodedGA_serial.cpp \
-	cmaes_serial.cpp cmaes_mpi.cpp, \
+	cmaes_serial.cpp cmaes_mpi.cpp \
+	de_serial.cpp de_mpi.cpp, \
 	$(wildcard *.cpp))
 
 # PSO serial
@@ -59,12 +63,21 @@ CMAES_SERIAL_OBJS = $(CMAES_SERIAL_SRCS:.cpp=.o)
 CMAES_PARALLEL_SRCS = $(COMMON_SRCS) main_cmaes_parallel.cpp cmaes_mpi.cpp
 CMAES_PARALLEL_OBJS = $(CMAES_PARALLEL_SRCS:.cpp=.o)
 
+# DE serial
+DE_SERIAL_SRCS = $(COMMON_SRCS) main_de_serial.cpp de_serial.cpp
+DE_SERIAL_OBJS = $(DE_SERIAL_SRCS:.cpp=.o)
+
+# DE parallel
+DE_PARALLEL_SRCS = $(COMMON_SRCS) main_de_parallel.cpp de_mpi.cpp
+DE_PARALLEL_OBJS = $(DE_PARALLEL_SRCS:.cpp=.o)
+
 # Phony targets
 .PHONY: all build_serial build_parallel build_rcga build_rcga_serial \
-        build_cmaes_serial build_cmaes_parallel build clean distclean \
+        build_cmaes_serial build_cmaes_parallel build_de_serial build_de_parallel \
+        build clean distclean \
         $(DEPEND) setup_python run_plots
 
-all: $(DEPEND) build_serial build_parallel build_rcga build_rcga_serial build_cmaes_serial build_cmaes_parallel
+all: $(DEPEND) build_serial build_parallel build_rcga build_rcga_serial build_cmaes_serial build_cmaes_parallel build_de_serial build_de_parallel
 
 build_serial: $(EXEC_SERIAL)
 build_parallel: $(EXEC_PARALLEL)
@@ -72,6 +85,8 @@ build_rcga: $(EXEC_RCGA_PARALLEL)
 build_rcga_serial: $(EXEC_RCGA_SERIAL)
 build_cmaes_serial: $(EXEC_CMAES_SERIAL)
 build_cmaes_parallel: $(EXEC_CMAES_PARALLEL)
+build_de_serial: $(EXEC_DE_SERIAL)
+build_de_parallel: $(EXEC_DE_PARALLEL)
 
 # --- Link rules ---
 $(EXEC_SERIAL): $(SERIAL_OBJS)
@@ -92,6 +107,12 @@ $(EXEC_CMAES_SERIAL): $(CMAES_SERIAL_OBJS)
 $(EXEC_CMAES_PARALLEL): $(CMAES_PARALLEL_OBJS)
 	$(CXX_PARALLEL) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
+$(EXEC_DE_SERIAL): $(DE_SERIAL_OBJS)
+	$(CXX_SERIAL) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+$(EXEC_DE_PARALLEL): $(DE_PARALLEL_OBJS)
+	$(CXX_PARALLEL) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
 # --- Option A: compile rule uses $(CXX), overridden per-target ---
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(LDFLAGS) -c -o $@ $<
@@ -100,6 +121,7 @@ $(EXEC_CMAES_PARALLEL): $(CMAES_PARALLEL_OBJS)
 $(EXEC_PARALLEL):       CXX = $(CXX_PARALLEL)
 $(EXEC_RCGA_PARALLEL):  CXX = $(CXX_PARALLEL)
 $(EXEC_CMAES_PARALLEL): CXX = $(CXX_PARALLEL)
+$(EXEC_DE_PARALLEL):    CXX = $(CXX_PARALLEL)
 
 # Cleanup
 clean:
@@ -107,7 +129,7 @@ clean:
 	$(RM) *.o
 
 distclean: clean
-	$(RM) $(EXEC_SERIAL) $(EXEC_PARALLEL) $(EXEC_RCGA_PARALLEL) $(EXEC_RCGA_SERIAL) $(EXEC_CMAES_PARALLEL) $(EXEC_CMAES_SERIAL)
+	$(RM) $(EXEC_SERIAL) $(EXEC_PARALLEL) $(EXEC_RCGA_PARALLEL) $(EXEC_RCGA_SERIAL) $(EXEC_CMAES_PARALLEL) $(EXEC_CMAES_SERIAL) $(EXEC_DE_SERIAL) $(EXEC_DE_PARALLEL)
 	$(RM) *.csv *.out *.bak *~ run_parameters.json
 
 # Dependencies (still generic; uses serial compiler)
