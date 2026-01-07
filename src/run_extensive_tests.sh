@@ -96,15 +96,15 @@ fi
 # Main Execution
 
 # 1. Clean up previous runs and build executables
-echo "=== Building executables ==="
-if [ -f "Makefile" ]; then
-    make distclean
-    make all
-else
-    echo "Makefile not found. Skipping build."
-    exit 1
-fi
-echo ""
+#echo "=== Building executables ==="
+#if [ -f "Makefile" ]; then
+#    make distclean
+#    make all
+#else
+#    echo "Makefile not found. Skipping build."
+#    exit 1
+#fi
+#echo ""
 
 # 2. Run tests
 echo "=== Running tests ==="
@@ -127,17 +127,17 @@ for algo in $algos_to_run; do
                                             if [[ "$ncore" -eq 1 ]]; then
                                                 # SERIAL
                                                 case "$algo" in
-                                                    pso) timeout 3m ./main_pso_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
-                                                    rcga) timeout 3m ./main_rcga_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
-                                                    cmaes) timeout 3m ./main_cmaes_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function";;
+                                                    pso) ./main_pso_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
+                                                    rcga) ./main_rcga_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
+                                                    cmaes) ./main_cmaes_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function";;
                                                     *) echo "Unknown algorithm: $algo";;
                                                 esac
                                             else
                                                 # PARALLEL
                                                 case "$algo" in
-                                                    pso) timeout 3m mpiexec -np "$ncore" ./main_pso_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
-                                                    rcga) timeout 3m mpiexec -np "$ncore" ./main_rcga_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
-                                                    cmaes) timeout 3m mpiexec -np "$ncore" ./main_cmaes_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$cmaes_v" "$function";;
+                                                    pso) mpiexec -np "$ncore" ./main_pso_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
+                                                    rcga) mpiexec -np "$ncore" ./main_rcga_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
+                                                    cmaes) mpiexec -np "$ncore" ./main_cmaes_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$cmaes_v" "$function";;
                                                     *) echo "Unknown algorithm: $algo";;
                                                 esac
                                             fi

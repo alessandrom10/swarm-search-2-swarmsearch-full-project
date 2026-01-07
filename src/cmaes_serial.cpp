@@ -9,19 +9,7 @@
 using mat = Eigen::MatrixXd;
 using vec = Eigen::VectorXd;
 
-/************************************************************************************************************************
- * 0. SUPPORT FUNCTIONS
- ************************************************************************************************************************/
 OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& stop, int n_points) {
-    // ------------------------------
-    // TODO: add constexpr/const/double/unsigned qualifiers
-    // TODO: initialize things with transform/generate/algorithm
-    // TODO: make for loops more C++
-    // TODO: decide which kind of matrix representation is optimal
-    // TODO: if I leave normal loops, at least I should use size_t
-    // TODO: consider rowmajor/columnmajor ordering for performance, and also alignment issues
-    // TODO: reimplement test functions with eigen datatypes
-    // ------------------------------
     
     auto start_time = chrono::high_resolution_clock::now();
     
@@ -139,30 +127,6 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
      * 4. INPUT SAMPLING AND FUNCTION EVALUATION
      ************************************************************************************************************************/
     while (iter == 0 || (iter > 0 && !stop.should_stop(iter, f.error(gbest_pos)))){
-         /************************************************************************************************************************
-         * DIAGNOSTICS
-         ************************************************************************************************************************/
-        /*if (iter < 20){
-            cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
-            cout << "xmean is: " << endl;
-            for (int i = 0; i < d; i++){
-                cout << xmean(i) << endl;
-            }
-            cout << "D is: " << endl;
-            for (int i = 0; i < d; i++){
-                cout << D(i, i) << endl;
-            }
-            cout << "B is: " << endl;
-            for (int i = 0; i < d; i++){
-                for (int j = 0; j < d; j++){
-                    cout << B(i, j) << " ";
-                }
-                cout << endl;
-            }
-            cout << "sigma is: " << sigma << endl;
-        }
-        */
-
         // Updating B*D (it gets used multiple times in the next loop)
         BD = B * D;   
 
@@ -206,27 +170,9 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
             gbest_val = f.value(tmpvec);
         }
 
-        /*
-        auto conv_start = chrono::high_resolution_clock::now();
-
-        if (iter < 30){
-            //cout << "--------------------------------- ITER " << iter << "---------------------------------------------------------------------------" << endl;
-            for (int i = 0; i < lambda; i++){
-                // TODO: eigen update
-                for (int j = 0; j < d; j++){
-                    tmpvec[j] = arx(j, i);
-                }
-                //cout << f.value(tmpvec) << endl;
-            }
-        }
-
-        auto conv_end = chrono::high_resolution_clock::now();
-        conv_time += conv_end - conv_start;
-        */
         /************************************************************************************************************************
         * 5. UPDATING MEANS, COVARIANCE AND STEP SIZE
         ************************************************************************************************************************/
-        
         // Computing weighted means
         arz_rel = arz(Eigen::all, Eigen::seqN(0, mu));
         arx_rel = arx(Eigen::all, Eigen::seqN(0, mu));
@@ -275,15 +221,6 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
 
         }
         
-        /*
-        sort(arfitness.begin(), arfitness.end());
-        
-        if (gbest_val == arfitness.coeffRef(ceil(0.7 * lambda))){
-            sigma = sigma * exp(0.2 + cs/damps);
-            // cout << "Warning: flat fitness, consider reformulating the objective" << endl;
-        }
-        */
-
         // Updating iteration count
         iter += 1;
     }
@@ -310,7 +247,6 @@ OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& sto
         stop                      ///< Stop criterion used
     );
 
-    
     cout << "Time percentages spent: " << endl;
     cout << "Initialization: " << init_time/elapsed << endl;
     cout << "Generation: " << gen_time/elapsed  << endl;
