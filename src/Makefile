@@ -3,16 +3,15 @@
 # ---------------------------
 
 # Compilers
-CXX_SERIAL   ?= g++
-CXX_PARALLEL ?= mpic++
+CXX_SERIAL   := g++
+CXX_PARALLEL := mpic++
 
 # Use a single compiler variable for compilation rules (overridden per-target)
 CXX ?= $(CXX_SERIAL)
 
 CXXFLAGS  ?= -std=c++17
-CPPFLAGS  ?= -O3 -Wall -pedantic -I. -I/usr/include/eigen3 -I/usr/include -I/usr/include/x86_64-linux-gnu
+CPPFLAGS  ?= -O3 -Wall -pedantic -I/usr/include/eigen3
 LDFLAGS += -L/usr/lib/x86_64-linux-gnu
-LDFLAGS += -no-pie
 LDLIBS    ?= -l:libscalapack-openmpi.so.2.2.1 -llapacke -llapack -lopenblas -lgfortran -lm
 LINK.o    := $(LINK.cc) # Use C++ linker.
 
@@ -121,19 +120,19 @@ $(DEPEND): $(wildcard *.cpp)
 -include $(DEPEND)
 
 # --- Python Environment Setup ---
-VENV   := venv
-PYTHON := $(VENV)/bin/python3
-PIP    := $(VENV)/bin/pip
+# VENV   := venv
+# PYTHON := $(VENV)/bin/python3
+# PIP    := $(VENV)/bin/pip
 
-setup_python: $(VENV)/touchfile
+# setup_python: $(VENV)/touchfile
 
-$(VENV)/touchfile:
-	@echo "Setting up Python virtual environment..."
-	python3 -m venv $(VENV)
-	$(PIP) install --upgrade pip
-	$(PIP) install numpy pandas matplotlib seaborn
-	touch $(VENV)/touchfile
-
-run_plots: setup_python
-	@echo "Running plots..."
-	$(PYTHON) plots.py
+# $(VENV)/touchfile:
+# 	@echo "Setting up Python virtual environment..."
+#	python3 -m venv $(VENV)
+#	$(PIP) install --upgrade pip
+#	$(PIP) install numpy pandas matplotlib seaborn
+#	touch $(VENV)/touchfile
+#
+#run_plots: setup_python
+#	@echo "Running plots..."
+#	$(PYTHON) plots.py
