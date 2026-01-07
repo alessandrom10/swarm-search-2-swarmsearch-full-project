@@ -123,7 +123,7 @@ def stop_searching(fixed_params, key, dir, compare, compare_values):
 # -----------------------------------------------------------------------------
 
 def plot_average_results(fixed_params, x, y, req_finished, compare, compare_values, save_path, scalex, scaley):
-    tests_dir = Path("./tests")
+    tests_dir = Path("../tests_cluster_2")
     required_finish = bool(req_finished)
     curves = []
 

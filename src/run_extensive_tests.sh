@@ -39,7 +39,7 @@
 
 # Default Parameters
 ALGORITHMS="all"
-N_TESTS=10
+N_TESTS=5
 DIMS="2 10 30"
 N_POINTS="50 100 200"
 MAX_ITERS="10000"
