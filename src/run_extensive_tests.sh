@@ -148,8 +148,9 @@ for algo in $algos_to_run; do
                         for etam in $ETA_M_VALUES; do
                             for cmaes_v in $CMAES_V; do
                                 for ncore in $N_CORES; do
-                                    for ((i=0; i<N_TESTS; i++)); do
-                                        echo "RUN $i: algo=$algo dim=$dim_val n_points=$npts max_iter=$maxit tol=$etol eta_c=$etac eta_m=$etam cmaes_v=$cmaes_v n_cores=$ncore"
+                                    for function in $FUNCTIONS; do
+                                        for ((i=0; i<N_TESTS; i++)); do
+                                            echo "RUN $i: algo=$algo dim=$dim_val n_points=$npts max_iter=$maxit tol=$etol eta_c=$etac eta_m=$etam cmaes_v=$cmaes_v n_cores=$ncore function=$function"
 
                                         if [[ "$ncore" -eq 1 ]]; then
                                             # SERIAL
@@ -189,7 +190,7 @@ echo ""
 
 
 # 3. Generate plots
-echo "=== Generating plots ==="
-make run_plots
+#echo "=== Generating plots ==="
+#make run_plots
 
 echo "Script finished."

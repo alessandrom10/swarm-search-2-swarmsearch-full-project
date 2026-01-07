@@ -41,10 +41,15 @@ venv
 *.exe
 *.out
 *.app
+*.dep
 
-# debug information files
+# Debug information files
 *.dwo
 
 # lcov-readable files
 *.gcda
 *.gcno
+
+# Others
+tests/
+venv/
