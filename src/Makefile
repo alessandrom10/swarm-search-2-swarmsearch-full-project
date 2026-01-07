@@ -68,7 +68,7 @@ DE_SERIAL_SRCS = $(COMMON_SRCS) main_de_serial.cpp de_serial.cpp
 DE_SERIAL_OBJS = $(DE_SERIAL_SRCS:.cpp=.o)
 
 # DE parallel
-DE_PARALLEL_SRCS = $(COMMON_SRCS) main_de_parallel.cpp de_mpi.cpp
+DE_PARALLEL_SRCS = $(COMMON_SRCS) main_de_parallel.cpp de_parallel.cpp
 DE_PARALLEL_OBJS = $(DE_PARALLEL_SRCS:.cpp=.o)
 
 # Phony targets
