@@ -36,7 +36,7 @@ COMMON_SRCS := $(filter-out \
 	pso_serial.cpp pso_mpi.cpp \
 	RealCodedGA_parallel.cpp RealCodedGA_serial.cpp \
 	cmaes_serial.cpp cmaes_mpi.cpp \
-	de_serial.cpp de_mpi.cpp, \
+	de_serial.cpp de_parallel.cpp, \
 	$(wildcard *.cpp))
 
 # PSO serial
@@ -68,7 +68,7 @@ DE_SERIAL_SRCS = $(COMMON_SRCS) main_de_serial.cpp de_serial.cpp
 DE_SERIAL_OBJS = $(DE_SERIAL_SRCS:.cpp=.o)
 
 # DE parallel
-DE_PARALLEL_SRCS = $(COMMON_SRCS) main_de_parallel.cpp de_mpi.cpp
+DE_PARALLEL_SRCS = $(COMMON_SRCS) main_de_parallel.cpp de_parallel.cpp
 DE_PARALLEL_OBJS = $(DE_PARALLEL_SRCS:.cpp=.o)
 
 # Phony targets
