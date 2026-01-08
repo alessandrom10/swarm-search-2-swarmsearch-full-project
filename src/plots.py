@@ -19,7 +19,7 @@ DIR_PARAMS = ["algo", "test_f", "dim", "n_points", "n_cores"]
 
 
 # Algo directory names are too expressive, and they need to be remapped in order to be actually usable
-algo_name = {"cmaes_mpi_1": "cmaes", "cmaes_mpi_2": "cmaes", "cmaes_serial": "cmaes", "pso_serial": "pso", "pso_mpi": "pso", "rcga_serial": "rcga", "rcga_mpi": "rcga"}
+algo_name = {"cmaes_mpi_1": "cmaes", "cmaes_mpi_2": "cmaes", "cmaes_serial": "cmaes", "pso_serial": "pso", "pso_mpi": "pso", "rcga_serial": "rcga", "rcga_mpi": "rcga", "de_serial": "de", "de_parallel": "de"}
 
 def compare_name(key, value):
     if key == "algo":

@@ -40,15 +40,15 @@
 # Default Parameters
 ALGORITHMS="all"
 N_TESTS=5
-DIMS="200"
+DIMS="190"
 N_POINTS="100"
 MAX_ITERS="1000000000"
-ERROR_TOLS="0.0000001"
+ERROR_TOLS="0.0000000001"
 ETA_C_VALUES="20.0"
 ETA_M_VALUES="20.0"
-CMAES_V="1 2"
-N_CORES="1 2 4"
-FUNCTIONS="Sphere Rosenbrock Rastrigin Schwefel Griewank HappyCat"
+CMAES_V="1"
+N_CORES="1 2 4 8 16"
+FUNCTIONS="Rosenbrock"
 
 # Function Definitions
 
@@ -127,17 +127,19 @@ for algo in $algos_to_run; do
                                             if [[ "$ncore" -eq 1 ]]; then
                                                 # SERIAL
                                                 case "$algo" in
-                                                    pso) ./main_pso_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
-                                                    rcga) ./main_rcga_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
-                                                    cmaes) ./main_cmaes_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function";;
+                                                    pso) timeout 5m ./main_pso_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
+                                                    rcga) timeout 5m ./main_rcga_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
+                                                    cmaes) timeout 5m ./main_cmaes_serial.out "$dim_val" "$npts" "$maxit" "$etol" "$function";;
+                                                    de) timeout 5m ./main_de_serial.out "$dim_val" "$npts" "$maxit" "$etol" 0.6 0.9 "$function";;
                                                     *) echo "Unknown algorithm: $algo";;
                                                 esac
                                             else
                                                 # PARALLEL
                                                 case "$algo" in
-                                                    pso) mpiexec -np "$ncore" ./main_pso_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
-                                                    rcga) mpiexec -np "$ncore" ./main_rcga_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
-                                                    cmaes) mpiexec -np "$ncore" ./main_cmaes_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$cmaes_v" "$function";;
+                                                    pso) timeout 5m mpiexec -np "$ncore" ./main_pso_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$function" ;; 
+                                                    rcga) timeout 5m mpiexec -np "$ncore" ./main_rcga_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$etac" "$etam" "$function" ;; 
+                                                    cmaes) timeout 5m mpiexec -np "$ncore" ./main_cmaes_parallel.out "$dim_val" "$npts" "$maxit" "$etol" "$cmaes_v" "$function";;
+                                                    de) timeout 5m mpiexec -np "$ncore" ./main_de_parallel.out "$dim_val" "$npts" "$maxit" "$etol" 0.6 0.9 "$function";;
                                                     *) echo "Unknown algorithm: $algo";;
                                                 esac
                                             fi
