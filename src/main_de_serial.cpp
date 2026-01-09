@@ -1,3 +1,12 @@
+/**
+ * @file main_de_serial.cpp
+ * @brief Serial implementation of Differential Evolution algorithm.
+ *
+ * This file contains the main function for running the serial version of the
+ * Differential Evolution (DE) algorithm. The program takes command-line
+ * arguments to configure the DE solver and the test functions to be used.
+ */
+
 #include "de.hpp"
 #include "functions.cpp"
 #include "interfaces.hpp"
@@ -9,6 +18,22 @@
 #include <functional>
 #include <sstream>
 
+/**
+ * @brief Main function for the serial DE solver.
+ *
+ * @param argc Number of command-line arguments.
+ * @param argv Array of command-line arguments.
+ * @return 0 on success, 1 on error.
+ *
+ * The command-line arguments are:
+ * - `<dim>`: Dimensionality of the problem.
+ * - `<population_size>`: Size of the population.
+ * - `<max_iter>`: Maximum number of iterations.
+ * - `<tol>`: Tolerance for stopping criterion.
+ * - `<crossover_rate>`: Crossover rate for DE.
+ * - `<mutation_factor>`: Mutation factor for DE.
+ * - `<function_names>`: Comma-separated list of function names, or 'all'.
+ */
 int main(int argc, char **argv) {
     if (argc < 7) {
         std::cerr << "Usage: " << argv[0] << " <dim> <population_size> <max_iter> <tol> <crossover_rate> <mutation_factor> <function_names>\n";

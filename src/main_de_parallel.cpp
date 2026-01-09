@@ -1,3 +1,13 @@
+/**
+ * @file main_de_parallel.cpp
+ * @brief Parallel implementation of Differential Evolution algorithm.
+ *
+ * This file contains the main function for running the parallel version of the
+ * Differential Evolution (DE) algorithm. It uses MPI for parallelization.
+ * The program takes command-line arguments to configure the DE solver and the
+ * test functions to be used.
+ */
+
 #include "functions.cpp"
 #include "methods.hpp"
 #include <array>
@@ -11,6 +21,22 @@
 #include <vector>
 #include <sstream>
 
+/**
+ * @brief Main function for the parallel DE solver.
+ *
+ * @param argc Number of command-line arguments.
+ * @param argv Array of command-line arguments.
+ * @return 0 on success, 1 on error.
+ *
+ * The command-line arguments are:
+ * - `<dim>`: Dimensionality of the problem.
+ * - `<population_size>`: Size of the population.
+ * - `<max_iter>`: Maximum number of iterations.
+ * - `<delta_x>`: Tolerance for stopping criterion.
+ * - `<crossover_rate>`: Crossover rate for DE.
+ * - `<mutation_factor>`: Mutation factor for DE.
+ * - `<function_names>`: Comma-separated list of function names, or 'all'.
+ */
 int main(int argc, char **argv)
 {
   // Gathering input parameters
