@@ -1,3 +1,25 @@
+/**
+ * @file main_pso_parallel.cpp
+ * @brief Run Particle Swarm Optimization (parallel) over a suite of benchmark
+ * functions.
+ *
+ * This program parses problem/configuration parameters from the command line,
+ * constructs a set of standard continuous optimization test functions, and runs
+ * a parallel PSO solver on each function in turn. For each run, it prints summary
+ * information to the terminal (and can optionally write results to a file).
+ *
+ * @usage
+ *   ./main_pso_parallel.out <dim> <n_points> <max_iter> <delta_x> <function_names>
+ *
+ * @param dim       Problem dimensionality (unsigned int > 0).
+ * @param n_points  Swarm size / number of particles (unsigned int > 0).
+ * @param max_iter  Maximum PSO iterations (unsigned int > 0).
+ * @param delta_x   Stopping tolerance, typically a step/position tolerance
+ * (double > 0).
+ * @param function_names  A comma-separated list of function names, or 'all'.
+ *
+ */
+
 #include "functions.cpp"
 #include "methods.hpp"
 #include <array>

@@ -1,3 +1,8 @@
+/**
+ * @file methods.hpp
+ * @brief Contains function method interfaces.
+ */
+
 #ifndef METHODS_HPP
 #define METHODS_HPP
 #include "interfaces.hpp"
@@ -13,9 +18,6 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
 
 OutputObject de_serial(const TestFunction& f, const StopCriterion& stop, int population_size, double crossover_rate, double mutation_factor);
 OutputObject de_mpi(const TestFunction& f, const StopCriterion& stop, int population_size, double crossover_rate, double mutation_factor);
-
-
-
 
 
 #endif

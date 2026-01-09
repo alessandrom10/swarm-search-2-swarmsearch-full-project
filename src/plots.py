@@ -1,3 +1,7 @@
+"""@file plots.py
+@brief This file contains all the necessary functions for plotting.
+"""
+
 import os
 import numpy as np
 import matplotlib.pyplot as plt
@@ -5,18 +9,11 @@ from pathlib import Path
 from collections import defaultdict
 
 # -----------------------------------------------------------------------------
-# Updated Columns and Directory Parameters
+# Columns and Directory Parameters
 # -----------------------------------------------------------------------------
 
-# File now includes the following columns:
-#   ["max_iter", "tol", "it_n", "delta_x", "final_t"]
 FILE_COLUMNS = ["max_iter", "tol", "it_n", "delta_x", "final_t"]
-
-# Directory structure NO LONGER includes stop_idx
-# It is now ONLY:
-#   algo / test_f / dim / n_points / n_cores /
 DIR_PARAMS = ["algo", "test_f", "dim", "n_points", "n_cores"]
-
 
 # Algo directory names are too expressive, and they need to be remapped in order to be actually usable
 algo_name = {"cmaes_mpi_1": "cmaes", "cmaes_mpi_2": "cmaes", "cmaes_serial": "cmaes", "pso_serial": "pso", "pso_mpi": "pso", "rcga_serial": "rcga", "rcga_mpi": "rcga", "de_serial": "de", "de_mpi": "de"}
@@ -27,8 +24,6 @@ def compare_name(key, value):
     
     else: 
         return str(value)
-
-
 
 def load_file_data(file_path):
     with open(file_path, "r") as f:
@@ -278,8 +273,6 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
 
             plt.plot(xs, means, "--", color = p[0].get_color())
 
-
-
     xlegend = int(logxscale) * " (log scale)"
     ylegend = int(logyscale) * " (log scale)"
     plt.xlabel(x + xlegend)
@@ -302,63 +295,6 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
         frac_discarded = discarded / potential
     return frac_discarded
 
-'''
-def plot_median_results(fun_name, fixed_params, x, y, save_path):
-    tests_dir = Path("./tests")
-    curves = []
-
-    test_f_dir = tests_dir / Path(fun_name)
-
-    for test_f_dir in tests_dir.iterdir():
-        if not test_f_dir.is_dir(): continue
-
-        for dim_dir in test_f_dir.iterdir():
-            if not dim_dir.is_dir(): continue
-
-            for np_dir in dim_dir.iterdir():
-                if not np_dir.is_dir(): continue
-
-                for nc_dir in np_dir.iterdir():
-                    if not nc_dir.is_dir(): continue
-
-                    dir_params = extract_dir_params(nc_dir.parts)
-
-                    for file in nc_dir.glob("*.txt"):
-                        header, data = load_file_data(file)
-                        file_data = (header, data)
-
-                        if not satisfies_fixed_params(dir_params, file_data, fixed_params):
-                            continue
-
-                        x_arr = extract_x(dir_params, file_data, x)
-                        y_arr = extract_y(dir_params, file_data, y)
-
-                        curves.append((x_arr, y_arr))
-
-    if not curves:
-        print(f"[WARNING] No matching runs found for {fixed_params}. Empty plot skipped.")
-        return
-
-    bucket = defaultdict(list)
-    for x_arr, y_arr in curves:
-        for xi, yi in zip(x_arr, y_arr):
-            bucket[xi].append(yi)
-
-    xs = np.array(sorted(bucket.keys()))
-    medians = np.array([np.median(bucket[xv]) for xv in xs])
-
-    plt.figure(figsize=(10, 6))
-    plt.plot(xs, medians, label="median y(x)")
-
-    plt.xlabel(x)
-    plt.ylabel(y)
-    plt.title(f"{y} vs {x} (median)")
-    plt.grid(True)
-    plt.legend()
-    plt.savefig(save_path, dpi=300, bbox_inches="tight")
-    plt.close()
-'''
-
 if __name__ == "__main__":
     import argparse
 
@@ -369,16 +305,7 @@ if __name__ == "__main__":
     # -------------------------------------------------------------------------
     # Choice of plot type
     # -------------------------------------------------------------------------
-    '''
-    parser.add_argument(
-        "--mode",
-        type=str,
-        default="average",
-        choices=["average", "median"],
-        help="Type of aggregate plot to generate.",
-    )
-    '''
-
+    
     # -------------------------------------------------------------------------
     # x and y axis
     # -------------------------------------------------------------------------
@@ -460,7 +387,7 @@ if __name__ == "__main__":
     )
 
     # -------------------------------------------------------------------------
-    # Comparison parameter values
+    # Add strong scaling line (suggested for n_cores vs final_t)
     # Allowed: 1 for true, 0 for false
     # -------------------------------------------------------------------------
     parser.add_argument(
@@ -514,7 +441,6 @@ if __name__ == "__main__":
         if args.compare in fixed_params.keys():
             print("Error, you cannot compare the variables you fixed")
             no_error = False
-
         
         if args.compare not in DIR_PARAMS:
             print("Error, you cannot compare on this variable")
@@ -539,12 +465,11 @@ if __name__ == "__main__":
 
     if getattr(args, "logyscale") is not None and args.logyscale == 1:
         logyscale = True
+    
     # -------------------------------------------------------------------------
-    # Dispatch plot type
+    # Dispatch plot
     # -------------------------------------------------------------------------
-    #if args.mode == "average":
     if no_error:
         discarded = plot_average_results(fixed_params, args.x, args.y, args.finished, args.compare, args.compare_only, output_name, logxscale, logyscale, args.scale_line)
-    #else:
-    #    plot_median_results(fixed_params, args.x, args.y, args.out)
+    
         print(f"A fraction of {discarded} tests did not actually converge and were not plotted")

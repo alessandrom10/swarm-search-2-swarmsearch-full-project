@@ -5,7 +5,7 @@
 # -----------------------------------------------------------------------------
 #
 # This script performs extensive testing over multiple optimization algorithms
-# (PSO, RCGA, CMA-ES) and generates comparison plots.
+# (PSO, RCGA, CMAES, DE) and generates comparison plots.
 #
 # Usage:
 #   ./run_extensive_tests.sh [options]

@@ -1,3 +1,8 @@
+/**
+ * @file particle.hpp
+ * @brief Contains PSO particle interfaces.
+ */
+
 #ifndef PARTICLE_HPP
 #define PARTICLE_HPP
 

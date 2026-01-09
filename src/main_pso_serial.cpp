@@ -1,5 +1,5 @@
 /**
- * @file main_serial.cpp
+ * @file main_pso_serial.cpp
  * @brief Run Particle Swarm Optimization (serial) over a suite of benchmark
  * functions.
  *
@@ -9,7 +9,7 @@
  * information to the terminal (and can optionally write results to a file).
  *
  * @usage
- *   ./main_serial <dim> <n_points> <max_iter> <delta_x> <function_names>
+ *   ./main_pso_serial.out <dim> <n_points> <max_iter> <delta_x> <function_names>
  *
  * @param dim       Problem dimensionality (unsigned int > 0).
  * @param n_points  Swarm size / number of particles (unsigned int > 0).
@@ -18,13 +18,6 @@
  * (double > 0).
  * @param function_names  A comma-separated list of function names, or 'all'.
  *
- * @requirements
- * - The following headers must provide the corresponding
- * interfaces/definitions:
- *     - methods.hpp: declares pso_serial(...) returning OutputObject.
- *     - interfaces.hpp: declares TestFunction, StopCriterion, OutputObject.
- *     - functions.cpp: defines the concrete TestFunction subclasses used below.
- * - C++17 (or later) for <memory>, std::make_unique, etc.
  */
 
 #include "functions.cpp"
