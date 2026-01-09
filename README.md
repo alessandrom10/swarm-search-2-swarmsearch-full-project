@@ -44,20 +44,19 @@ The project is organized as follows:
 To build the project, you need a C++ compiler and an MPI implementation (e.g., Open MPI).
 
 Navigate to the `src` directory and run the following commands:
-
-To build both the serial and parallel executables:
 ```bash
+apptainer shell --cleanenv <amsc container.sif file>
+```
+
+Inside the apptainer shell:
+```bash
+make distclean
 make
 ```
 
-To build only the serial executable:
+To run an example, run in the same apptainer shell:
 ```bash
-make serial
-```
-
-To build only the parallel executable:
-```bash
-make parallel
+./run_extensive_tests.sh --algorithms "cmaes de rcga pso" --dims 3 --n_points 20 --max_iters 10000 --error_tols 0.001 --n_cores 1 2 --functions Sphere --n_tests 1 --eta_c_values 20 --eta_m_values 20 --cmaes_v 1
 ```
 
 To clean the build files:
