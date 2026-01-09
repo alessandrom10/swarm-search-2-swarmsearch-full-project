@@ -182,7 +182,7 @@ OutputObject de_mpi(const TestFunction& f, const StopCriterion& stop, int popula
             }
 
             std::vector<double> trial_vector = population[i].chromosome;
-            int j_rand = dis_agent(gen) % f.dim;
+            unsigned int j_rand = dis_agent(gen) % f.dim;
 
             for (unsigned int j = 0; j < f.dim; ++j) {
                 if (dis_crossover(gen) < crossover_rate || j == j_rand) {
