@@ -1,3 +1,12 @@
+/**
+ * @file RealCodedGA_parallel.cpp
+ * @brief Parallel implementation of the Real-Coded Genetic Algorithm (RCGA).
+ *
+ * This file contains the parallel implementation of the RCGA using MPI.
+ * It includes functions for selection, crossover, and mutation, as well as the
+ * main RCGA solver function.
+ */
+
 #include "RealCodedGA.hpp"
 #include "interfaces.hpp"
 #include <iostream>
@@ -7,7 +16,11 @@
 #include <mpi.h>
 #include <limits>
 
-// Helper to get the best individual
+/**
+ * @brief Helper function to get the best individual from a population.
+ * @param population The population of individuals.
+ * @return A constant reference to the best individual.
+ */
 const Individual& get_best_individual(const std::vector<Individual>& population) {
     return *std::min_element(population.begin(), population.end(), 
         [](const Individual& a, const Individual& b) {
@@ -15,7 +28,12 @@ const Individual& get_best_individual(const std::vector<Individual>& population)
         });
 }
 
-// Selection: Binary Tournament
+/**
+ * @brief Performs binary tournament selection.
+ * @param population The population of individuals.
+ * @param gen The random number generator.
+ * @return The selected individual.
+ */
 Individual binaryTournamentSelection(const std::vector<Individual>& population, std::mt19937& gen) {
     std::uniform_int_distribution<> dis(0, population.size() - 1);
     int idx1 = dis(gen);
@@ -23,7 +41,14 @@ Individual binaryTournamentSelection(const std::vector<Individual>& population, 
     return population[idx1].fitness < population[idx2].fitness ? population[idx1] : population[idx2];
 }
 
-// Crossover: Simulated Binary Crossover (SBX)
+/**
+ * @brief Performs Simulated Binary Crossover (SBX).
+ * @param parent1 The first parent.
+ * @param parent2 The second parent.
+ * @param eta_c The distribution index for crossover.
+ * @param gen The random number generator.
+ * @return A vector containing the two children.
+ */
 std::vector<Individual> simulatedBinaryCrossover(const Individual& parent1, const Individual& parent2, double eta_c, std::mt19937& gen) {
     std::uniform_real_distribution<> dis(0.0, 1.0);
     std::vector<double> child1_chrom = parent1.chromosome;
@@ -46,7 +71,13 @@ std::vector<Individual> simulatedBinaryCrossover(const Individual& parent1, cons
     return {Individual(child1_chrom), Individual(child2_chrom)};
 }
 
-// Mutation: Polynomial Mutation
+/**
+ * @brief Performs polynomial mutation.
+ * @param individual The individual to mutate.
+ * @param eta_m The distribution index for mutation.
+ * @param domain The domain of the variables.
+ * @param gen The random number generator.
+ */
 void polynomialMutation(Individual& individual, double eta_m, const std::pair<double, double>& domain, std::mt19937& gen) {
     std::uniform_real_distribution<> dis(0.0, 1.0);
     double mut_prob = 1.0 / individual.chromosome.size();
@@ -77,7 +108,16 @@ void polynomialMutation(Individual& individual, double eta_m, const std::pair<do
     }
 }
 
-// Main RCGA function with MPI
+/**
+ * @brief Main parallel RCGA solver function.
+ * @param f The test function to optimize.
+ * @param stop The stopping criterion.
+ * @param eta_c The distribution index for crossover.
+ * @param eta_m The distribution index for mutation.
+ * @param population_size The total population size.
+ * @param sync_interval The interval at which to synchronize the best individual.
+ * @return An OutputObject containing the results of the optimization.
+ */
 OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double eta_c, double eta_m, int population_size, int sync_interval) {
     int rank, num_procs;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);

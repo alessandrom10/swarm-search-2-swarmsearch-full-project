@@ -1,3 +1,12 @@
+/**
+ * @file main_rcga_serial.cpp
+ * @brief Serial implementation of Real-Coded Genetic Algorithm.
+ *
+ * This file contains the main function for running the serial version of the
+ * Real-Coded Genetic Algorithm (RCGA). The program takes command-line
+ * arguments to configure the RCGA solver and the test functions to be used.
+ */
+
 #include "RealCodedGA.hpp"
 #include "functions.cpp"
 #include "interfaces.hpp"
@@ -9,6 +18,22 @@
 #include <functional>
 #include <sstream>
 
+/**
+ * @brief Main function for the serial RCGA solver.
+ *
+ * @param argc Number of command-line arguments.
+ * @param argv Array of command-line arguments.
+ * @return 0 on success, 1 on error.
+ *
+ * The command-line arguments are:
+ * - <dim>: Dimensionality of the problem.
+ * - <population_size>: Size of the population.
+ * - <max_iter>: Maximum number of iterations.
+ * - <tol>: Tolerance for stopping criterion.
+ * - <eta_c>: Distribution index for crossover.
+ * - <eta_m>: Distribution index for mutation.
+ * - <function_names>: Comma-separated list of function names, or 'all'.
+ */
 int main(int argc, char **argv) {
     if (argc < 8) {
         std::cerr << "Usage: " << argv[0] << " <dim> <population_size> <max_iter> <tol> <eta_c> <eta_m> <function_names>\n";
