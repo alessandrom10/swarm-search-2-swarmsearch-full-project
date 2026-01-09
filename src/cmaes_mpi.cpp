@@ -1,3 +1,8 @@
+/**
+ * @file cmaes_mpi.cpp
+ * @brief It contains the main MPI implementation of CMAES, i.e. cmaes_mpi_1, as well as an older, less efficient version, cmaes_mpi_2. 
+ */
+
 #include "interfaces.hpp"
 #include <random>
 #include <algorithm>
@@ -11,6 +16,14 @@ extern "C" void openblas_set_num_threads(int);
 /************************************************************************************************************************
  * 0. PARALLEL UTILITIES AND RANK DATA ASSIGNMENT
  ************************************************************************************************************************/
+/**
+   * @brief Main parallel implementation of CMAES.
+   * @param f Testing function
+   * @param d Dimensionality of the problem
+   * @param stop The stopping criterion (iterations, tolerance)
+   * @param n_points The number of points characterizing the swarm
+   * @return An OutputObject containing all the relevant information about the experiment
+   */
 OutputObject cmaes_mpi_1(const TestFunction& f, int d, const StopCriterion& stop, int n_points) {    
     // Tracking total time
     double start_time = MPI_Wtime();
@@ -433,6 +446,14 @@ OutputObject cmaes_mpi_1(const TestFunction& f, int d, const StopCriterion& stop
 
 }
 
+/**
+   * @brief Legacy, slower parallel implementation of CMAES.
+   * @param f Testing function
+   * @param d Dimensionality of the problem
+   * @param stop The stopping criterion (iterations, tolerance)
+   * @param n_points The number of points characterizing the swarm
+   * @return An OutputObject containing all the relevant information about the experiment
+   */
 OutputObject cmaes_mpi_2(const TestFunction& f, int d, const StopCriterion& stop, int n_points) {
     // Tracking total time
     double start_time = MPI_Wtime();
@@ -846,6 +867,15 @@ OutputObject cmaes_mpi_2(const TestFunction& f, int d, const StopCriterion& stop
     return out;
 }
 
+/**
+   * @brief A support function to choose the desired implementation of CMAES.
+   * @param f Testing function
+   * @param d Dimensionality of the problem
+   * @param stop The stopping criterion (iterations, tolerance)
+   * @param n_points The number of points characterizing the swarm
+   * @param cmaes_v An integer representing the chosen version of CMAES: 1 == cmaes_mpi_1 (main version), 2 == cmaes_mpi_2 (legacy, slower version)
+   * @return An OutputObject containing all the relevant information about the experiment
+   */
 OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, int n_points, int cmaes_v){
     if (cmaes_v == 2){
         return cmaes_mpi_2(f, d, stop, n_points);

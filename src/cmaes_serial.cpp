@@ -1,3 +1,8 @@
+/**
+ * @file cmaes_serial.cpp
+ * @brief It contains the serial implementation of CMAES, i.e. cmaes_serial.
+ */
+
 #include "interfaces.hpp"
 #include "support_cmaes.hpp"
 #include <random>
@@ -9,6 +14,14 @@
 using mat = Eigen::MatrixXd;
 using vec = Eigen::VectorXd;
 
+/**
+   * @brief Main serial implementation of CMAES.
+   * @param f Testing function
+   * @param d Dimensionality of the problem
+   * @param stop The stopping criterion (iterations, tolerance)
+   * @param n_points The number of points characterizing the swarm
+   * @return An OutputObject containing all the relevant information about the experiment
+   */
 OutputObject cmaes_serial(const TestFunction& f, int d, const StopCriterion& stop, int n_points) {
     
     auto start_time = chrono::high_resolution_clock::now();

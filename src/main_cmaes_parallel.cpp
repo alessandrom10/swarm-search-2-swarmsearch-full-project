@@ -1,3 +1,27 @@
+/**
+ * CHANGE THIS DESCRIPTION
+ * @file main_cmaes_parallel.cpp
+ * @brief Run CMAES (parallel) over a suite of benchmark
+ * functions.
+ *
+ * This program parses problem/configuration parameters from the command line,
+ * constructs a set of standard continuous optimization test functions, and runs
+ * a parallel CMAES solver on each function in turn. For each run, it prints summary
+ * information to the terminal (and can optionally write results to a file).
+ *
+ * @usage
+ *   ./main_cmaes_parallel.out <dim> <n_points> <max_iter> <delta_x> <function_names>
+ *
+ * @param dim       Problem dimensionality (unsigned int > 0).
+ * @param n_points  Swarm size / number of particles (unsigned int > 0).
+ * @param max_iter  Maximum iterations (unsigned int > 0).
+ * @param delta_x   Stopping tolerance, typically a step/position tolerance
+ * (double > 0).
+ * @param function_names  A comma-separated list of function names, or 'all'.
+ * @param cmaes_v An integer representing the chosen version of CMAES: 1 == cmaes_mpi_1 (main version), 2 == cmaes_mpi_2 (legacy, slower version)
+ *
+ */
+
 #include "functions.cpp"
 #include "methods.hpp"
 #include <array>

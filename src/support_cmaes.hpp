@@ -1,3 +1,8 @@
+/**
+ * @file support_cmaes.hpp
+ * @brief It contains some support functions for CMAES, both serial and parallel versions.
+ */
+
 #ifndef SUPPORT_CMAES_HPP
 #define SUPPORT_CMAES_HPP
 
@@ -15,6 +20,13 @@ extern "C" {
   #include <lapacke.h>
 };
 
+/**
+   * @brief Lapack eigendecomposition solver.
+   * @param n Problem dimensionality
+   * @param C The matrix to decompose
+   * @param D The diagonal matrix containing the SQUARE ROOT of the eigenvalues
+   * @param B The (normalized) eigenvector matrix
+   */
 void compute_eigenpairs_lapack(const int n, mat &C, mat &D, mat &B){
     vec evals(n);
 
@@ -44,6 +56,13 @@ void compute_eigenpairs_lapack(const int n, mat &C, mat &D, mat &B){
     return;
 }
 
+/**
+   * @brief Eigen eigendecomposition solver.
+   * @param n Problem dimensionality
+   * @param C The matrix to decompose
+   * @param D The diagonal matrix containing the SQUARE ROOT of the eigenvalues
+   * @param B The (normalized) eigenvector matrix
+   */
 void compute_eigenpairs_eigen(const int n, const mat &C, mat &D, mat &B){
     Eigen::SelfAdjointEigenSolver<mat> eigensolver(C);
     
@@ -54,6 +73,13 @@ void compute_eigenpairs_eigen(const int n, const mat &C, mat &D, mat &B){
     return;
 }
 
+/**
+   * @brief Sort matrix columns according to values in another vectors.
+   * @param to_be_ord Matrix of columns to be ordered
+   * @param v Vector that decides how the matrix gets sorted.
+   * 
+   * This function is useful when evaluating the value of a certain number of vectors (stored in to_be_ord) in a vector v. to_be_ord has the same number of columns as the number of elements of v. After applying this function, the i-th (column) vector x_i in to_be_ord will have the property that v[0] < v[2] < ... < v[i] < ... < v[n-1] (as we are dealing with minimization problems).
+   */
 void sort_according_to_vec(mat& to_be_ord, const vec& v){
     vector<size_t> idx(v.size());
     iota(idx.begin(), idx.end(), 0);
