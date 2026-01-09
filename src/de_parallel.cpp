@@ -7,6 +7,11 @@
 #include <chrono>
 #include <mpi.h>
 
+/**
+ * @brief Helper function to get the best individual from the population in a parallel environment.
+ * @param population The population of individuals.
+ * @return A constant reference to the best individual.
+ */
 const Individual& get_best_individual_de_mpi(const std::vector<Individual>& population) {
     return *std::min_element(population.begin(), population.end(), 
         [](const Individual& a, const Individual& b) {
@@ -14,6 +19,15 @@ const Individual& get_best_individual_de_mpi(const std::vector<Individual>& popu
         });
 }
 
+/**
+ * @brief Runs the Differential Evolution algorithm in parallel using MPI.
+ * @param f The test function to optimize.
+ * @param stop The stop criterion.
+ * @param population_size The size of the population.
+ * @param crossover_rate The crossover rate.
+ * @param mutation_factor The mutation factor.
+ * @return An OutputObject containing the results of the optimization.
+ */
 OutputObject de_mpi(const TestFunction& f, const StopCriterion& stop, int population_size, double crossover_rate, double mutation_factor) {
     int rank, size;
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
