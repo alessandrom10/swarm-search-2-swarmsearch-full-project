@@ -1,9 +1,8 @@
 # Comparison of parallelized gradient-free stochastic continuous optimization
-algorithms
 
-This project is a C++ implementation of several swarm intelligence and evolutionary algorithms for optimization problems. It was developed for the Advanced Methods for Scientific Computing course in the Master in High Performance Computing Engineering.
+This project is a C++ implementation of several swarm intelligence and evolutionary algorithms for optimization problems. It was developed for the Advanced Methods for Scientific Computing course of High Performance Computing Engineering.
 
-The main goal of this project is to implement and compare the performance of parallel and serial versions of these algorithms.
+The main goal of this project is to implement and compare the performance of serial and parallel versions of these algorithms.
 
 ## Algorithms Implemented
 
