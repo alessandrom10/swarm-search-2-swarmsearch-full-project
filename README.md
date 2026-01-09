@@ -42,12 +42,17 @@ The project is organized as follows:
 
 To build the project, you need a C++ compiler and an MPI implementation (e.g., Open MPI).
 
+Clone the repository using:
+```bash
+git clone https://github.com/alessandrom10/swarm-search-2-swarmsearch-full-project.git
+```
+
 Enter into the folder containing the `amsc_mk_2025.sif` container and run:
 ```bash
 apptainer shell --cleanenv <amsc container.sif file>
 ```
 
-After having cloned this repository, navigate to the `src` and inside the apptainer shell run:
+Navigate to the `src` and inside the apptainer shell and run:
 ```bash
 make distclean
 make
