@@ -55,4 +55,4 @@ venv/
 report/
 
 # Plotting utility
-plots.py
+src/plots.py
