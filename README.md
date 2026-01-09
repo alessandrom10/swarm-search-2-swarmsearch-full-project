@@ -42,12 +42,12 @@ The project is organized as follows:
 
 To build the project, you need a C++ compiler and an MPI implementation (e.g., Open MPI).
 
-Navigate to the `src` directory and run the following commands:
+Enter into the folder containing the `amsc_mk_2025.sif` container and run:
 ```bash
 apptainer shell --cleanenv <amsc container.sif file>
 ```
 
-Inside the apptainer shell:
+After having cloned this repository, navigate to the `src` and inside the apptainer shell run:
 ```bash
 make distclean
 make
