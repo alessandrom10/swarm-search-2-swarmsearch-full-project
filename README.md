@@ -1,4 +1,5 @@
-# Swarm Search and Optimization
+# Comparison of parallelized gradient-free stochastic continuous optimization
+algorithms
 
 This project is a C++ implementation of several swarm intelligence and evolutionary algorithms for optimization problems. It was developed for the Advanced Methods for Scientific Computing course in the Master in High Performance Computing Engineering.
 
@@ -46,7 +47,7 @@ Navigate to the `src` directory and run the following commands:
 
 To build both the serial and parallel executables:
 ```bash
-make all
+make
 ```
 
 To build only the serial executable:
@@ -63,48 +64,6 @@ To clean the build files:
 ```bash
 make clean
 ```
-
-## How to Run
-
-You can run the executables directly with the required parameters.
-
-### Serial Version
-```bash
-./main_serial <dim> <n_points> <max_iter> <error_tol>
-```
-
-### Parallel Version
-```bash
-mpiexec -np <n_cores> ./main_parallel <dim> <n_points> <max_iter> <error_tol>
-```
-
-### Parameters
--   `<dim>`: Dimension of the problem.
--   `<n_points>`: Number of particles/individuals in the population.
--   `<max_iter>`: Maximum number of iterations.
--   `<error_tol>`: Error tolerance for stopping criteria.
--   `<n_cores>`: Number of cores to use for the parallel version.
-
-## How to Run Tests
-
-The project includes a bash script `run_tests.sh` to run extensive tests over the different algorithms and their versions.
-
-To run the tests, execute the script with the desired parameters:
-```bash
-./run_tests.sh --n_tests 5 --dim 3 4 --n_points 50 100 --max_iter 100 --error_tol 0.001 --n_cores 2 4
-```
-
-This will run the serial version for 1 core and the parallel version for the specified number of cores. The script will generate a `run_parameters.json` file with all the parameter combinations.
-
-## Plotting Results
-
-The project also includes Python scripts for plotting the results. The C++ programs output `.csv` files that can be used by the plotting scripts.
-
-To generate the plots, you can run:
-```bash
-python3 run_plots.py
-```
-Make sure you have the required Python libraries installed (e.g., `matplotlib`, `pandas`).
 
 ## Authors
 
