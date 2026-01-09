@@ -850,6 +850,6 @@ OutputObject cmaes_mpi(const TestFunction& f, int d, const StopCriterion& stop, 
     if (cmaes_v == 2){
         return cmaes_mpi_2(f, d, stop, n_points);
     }
-k
+
     return cmaes_mpi_1(f, d, stop, n_points);
 }

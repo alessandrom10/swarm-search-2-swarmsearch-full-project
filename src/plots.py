@@ -19,7 +19,7 @@ DIR_PARAMS = ["algo", "test_f", "dim", "n_points", "n_cores"]
 
 
 # Algo directory names are too expressive, and they need to be remapped in order to be actually usable
-algo_name = {"cmaes_mpi_1": "cmaes", "cmaes_mpi_2": "cmaes", "cmaes_serial": "cmaes", "pso_serial": "pso", "pso_mpi": "pso", "rcga_serial": "rcga", "rcga_mpi": "rcga", "de_serial": "de", "de_parallel": "de"}
+algo_name = {"cmaes_mpi_1": "cmaes", "cmaes_mpi_2": "cmaes", "cmaes_serial": "cmaes", "pso_serial": "pso", "pso_mpi": "pso", "rcga_serial": "rcga", "rcga_mpi": "rcga", "de_serial": "de", "de_mpi": "de"}
 
 def compare_name(key, value):
     if key == "algo":
@@ -113,7 +113,7 @@ def stop_searching(fixed_params, key, dir, compare, compare_values):
         if str(fixed_params[key]) != compare_name(key, dir.name):
             return True
         
-    if compare_values[0] == False and str(compare) == key and compare_name(key, dir.name) != compare_values[1]:
+    if compare_values[0] == False and str(compare) == key and compare_name(key, dir.name) not in compare_values[1]:
         return True
     
     return False
@@ -122,12 +122,12 @@ def stop_searching(fixed_params, key, dir, compare, compare_values):
 # Aggregated Plots
 # -----------------------------------------------------------------------------
 
-def plot_average_results(fixed_params, x, y, req_finished, compare, compare_values, save_path, scalex, scaley):
+def plot_average_results(fixed_params, x, y, req_finished, compare, compare_values, save_path, scalex, scaley, plot_theor):
     tests_dir = Path("./tests")
     required_finish = bool(req_finished)
     curves = []
 
-    # Tracking, if necessary, all the compare values that will compared upon
+    # Tracking, if necessary, all the compare values that will be compared upon
     if compare is None or compare_values is None:
         compare_values_info = [True, compare is not None]
         if compare is not None:
@@ -139,7 +139,7 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
     potential = 0
     discarded = 0
 
-    for algo_dir in tests_dir.iterdir():            
+    for algo_dir in tests_dir.iterdir():          
         if stop_searching(fixed_params, "algo", algo_dir, compare, compare_values_info):
             continue
 
@@ -202,6 +202,10 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
         print(f"[WARNING] No matching runs found for {fixed_params}. Empty plot skipped.")
         return 1
     
+    # Utility variables for theoretical scaling lines
+    p = []
+    serial_time = {}
+    
     plt.figure(figsize=(10, 6))
 
     if compare is not None:
@@ -214,17 +218,19 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
             xs = np.array(sorted(bucket.keys()))
 
             means = np.array([np.mean(bucket[xv]) for xv in xs])
+            serial_time[compare_value] = means[0]
             stds  = np.array([np.std(bucket[xv]) for xv in xs])
 
             upper = means + 2 * stds
             lower = means - 2 * stds
             
-
-            plt.plot(xs, means, label=compare + " = " + compare_value)
+            p.append(plt.plot(xs, means, label=compare + " = " + compare_value))
             plt.fill_between(xs, lower, upper, alpha=0.3)
-            plt.legend()
+
+        plt.legend()
     else: 
         bucket = defaultdict(list)
+        
         for x_arr, y_arr in curves:
             for xi, yi in zip(x_arr, y_arr):
                 bucket[xi].append(yi)
@@ -232,14 +238,46 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
         xs = np.array(sorted(bucket.keys()))
 
         means = np.array([np.mean(bucket[xv]) for xv in xs])
+        serial_time = means[0]
         stds  = np.array([np.std(bucket[xv]) for xv in xs])
 
         upper = means + 2 * stds
         lower = means - 2 * stds
         
 
-        plt.plot(xs, means)
+        p = plt.plot(xs, means)
         plt.fill_between(xs, lower, upper, alpha=0.3)
+
+    
+    # Inserting optimal scaling line, if necessary
+    if plot_theor:
+        if compare is not None:
+            i = 0
+            for compare_value, value_list in curves.items():
+                bucket_theoretical = defaultdict(list)
+
+                for x_arr, y_arr in value_list:
+                    for xi, yi in zip(x_arr, y_arr):
+                        bucket_theoretical[xi].append(serial_time[compare_value]/xi)
+
+                xs = np.array(sorted(bucket_theoretical.keys()))
+                means = np.array([np.mean(bucket_theoretical[xv]) for xv in xs])
+
+                plt.plot(xs, means, "--", color = p[i][0].get_color())
+                i+=1
+
+        else: 
+            bucket_theoretical = defaultdict(list)
+
+            for x_arr, y_arr in curves:
+                for xi, yi in zip(x_arr, y_arr):
+                    bucket_theoretical[xi].append(serial_time/xi)
+
+            xs = np.array(sorted(bucket_theoretical.keys()))
+            means = np.array([np.mean(bucket_theoretical[xv]) for xv in xs])
+
+            plt.plot(xs, means, "--", color = p[0].get_color())
+
 
 
     xlegend = int(logxscale) * " (log scale)"
@@ -257,7 +295,7 @@ def plot_average_results(fixed_params, x, y, req_finished, compare, compare_valu
     if scaley:
         plt.yscale("log")
 
-    plt.savefig("plots/" + save_path, dpi=300, bbox_inches="tight")
+    plt.savefig("plots/" + save_path + ".png", dpi=300, bbox_inches="tight")
     plt.close()
 
     if (potential > 0):
@@ -422,6 +460,16 @@ if __name__ == "__main__":
     )
 
     # -------------------------------------------------------------------------
+    # Comparison parameter values
+    # Allowed: 1 for true, 0 for false
+    # -------------------------------------------------------------------------
+    parser.add_argument(
+        "--scale_line",
+        type=int,
+        help="With 1, it shows what the line showing what strong scaling should look like"
+    )
+
+    # -------------------------------------------------------------------------
     # Output file
     # -------------------------------------------------------------------------
     '''
@@ -496,7 +544,7 @@ if __name__ == "__main__":
     # -------------------------------------------------------------------------
     #if args.mode == "average":
     if no_error:
-        discarded = plot_average_results(fixed_params, args.x, args.y, args.finished, args.compare, args.compare_only, output_name, logxscale, logyscale)
+        discarded = plot_average_results(fixed_params, args.x, args.y, args.finished, args.compare, args.compare_only, output_name, logxscale, logyscale, args.scale_line)
     #else:
     #    plot_median_results(fixed_params, args.x, args.y, args.out)
         print(f"A fraction of {discarded} tests did not actually converge and were not plotted")
