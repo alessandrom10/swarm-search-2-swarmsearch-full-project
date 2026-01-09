@@ -63,6 +63,11 @@ To run an example, run in the same apptainer shell:
 ./run_extensive_tests.sh --algorithms "cmaes de rcga pso" --dims 3 --n_points 20 --max_iters 10000 --error_tols 0.001 --n_cores 1 2 --functions Sphere --n_tests 1 --eta_c_values 20 --eta_m_values 20 --cmaes_v 1
 ```
 
+In general tests can be performed with this script using this command template:
+```bash
+./run_extensive_tests.sh --algorithms <algorithm_list> --n_tests <number_of_tests> --dims <dimension_list> --n_points <swarm_size_list> --max_iters <max_iterations_list> --error_tols <tolerance_list> --eta_c_values <eta_c_list> --eta_m_values <eta_m_list> --cmaes_v <cmaes_version> --n_cores <core_list> --functions <function_list>
+```
+
 To clean the build files:
 ```bash
 make clean
