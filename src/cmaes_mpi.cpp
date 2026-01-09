@@ -128,7 +128,7 @@ OutputObject cmaes_mpi_1(const TestFunction& f, int d, const StopCriterion& stop
     // Random number generators
     // To avoid communicating initial random points across ranks,
     // xmean's generator is initialized with the same seed across all ranks
-    mt19937 rd_engine{rank};
+    mt19937 rd_engine{static_cast<long unsigned int>(rank)};
     mt19937 shared_engine{0};
     normal_distribution norm{0.0, 1.0};
     uniform_real_distribution unif{f.domain.first, f.domain.second};
@@ -238,21 +238,20 @@ OutputObject cmaes_mpi_1(const TestFunction& f, int d, const StopCriterion& stop
     double best_possible = f.value(f.get_true_solution());
     double gbest_val = best_possible - 1;
     int iter = 0;
-    int reached = 0;
 
     // Time measurements
     double gen_time(0);
-    double gen_start;
-    double gen_end;
+    double gen_start(0);
+    double gen_end(0);
     double upd_time(0);
-    double upd_start;
-    double upd_end;
+    double upd_start(0);
+    double upd_end(0);
     double eig_time(0);
-    double eig_start;
-    double eig_end;
+    double eig_start(0);
+    double eig_end(0);
     double mean_compute_time(0);
-    double mean_compute_start;
-    double mean_compute_end;
+    double mean_compute_start(0);
+    double mean_compute_end(0);
 
     double init_time = MPI_Wtime() - start_time;
 
@@ -558,7 +557,7 @@ OutputObject cmaes_mpi_2(const TestFunction& f, int d, const StopCriterion& stop
     // Random number generators
     // To avoid communicating initial random points across ranks,
     // they are all initialized with the same seed
-    mt19937 rd_engine{rank};
+    mt19937 rd_engine{static_cast<long unsigned int>(rank)};
     mt19937 shared_engine{0};
     normal_distribution norm{0.0, 1.0};
     uniform_real_distribution unif{f.domain.first, f.domain.second};
@@ -670,21 +669,20 @@ OutputObject cmaes_mpi_2(const TestFunction& f, int d, const StopCriterion& stop
     double best_possible = f.value(f.get_true_solution());
     double gbest_val = best_possible - 1;
     int iter = 0;
-    int reached = 0;
 
     // Time measurements
     double gen_time(0);
-    double gen_start;
-    double gen_end;
+    double gen_start(0);
+    double gen_end(0);
     double upd_time(0);
-    double upd_start;
-    double upd_end;
+    double upd_start(0);
+    double upd_end(0);
     double eig_time(0);
-    double eig_start;
-    double eig_end;
+    double eig_start(0);
+    double eig_end(0);
     double mean_compute_time(0);
-    double mean_compute_start;
-    double mean_compute_end;
+    double mean_compute_start(0);
+    double mean_compute_end(0);
 
     double init_time = MPI_Wtime() - start_time;
 
