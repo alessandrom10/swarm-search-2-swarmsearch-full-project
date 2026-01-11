@@ -60,6 +60,8 @@ OutputObject pso_serial(const TestFunction& f, int d, const StopCriterion& stop,
     
     auto start_time = std::chrono::high_resolution_clock::now();
 
+    // TODO: Fixed seed makes runs identical; consider seeding from entropy for
+    // stochastic benchmarking (or make it configurable).
     std::mt19937 gen(42);  
     std::pair<double, double> bounds = f.get_domain();
     double LB = bounds.first;

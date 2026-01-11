@@ -161,6 +161,8 @@ OutputObject rcga_mpi(const TestFunction& f, const StopCriterion& stop, double e
             conv_history.push_back(current_error);
         }
 
+        // TODO: Stop condition is evaluated independently per rank; consider an
+        // MPI-wide consensus to avoid divergent loop exits/deadlocks.
         if (stop.should_stop(iter, current_error)) {
             break;
         }

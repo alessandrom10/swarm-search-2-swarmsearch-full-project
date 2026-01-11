@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+// TODO DONT USE 'using namespace' IN HEADER FILES
 using namespace std;
 
 /**
@@ -116,6 +117,8 @@ public:
  */
 class OutputObject
 {
+  //TODO It is mmore flexible overloading the output stream operator so that you have the same functions both for terminal and file output
+  // If you do not want to overload operators, at least make the output_to_file function accept a output stream as parameter and not the file name
   void output_to_file(string filename)
   {
     cout << "Writing results to " << filename << "..." << endl;
@@ -151,7 +154,7 @@ public:
       : algorithm_name(algorithm_name_),
         function_name(function_name_),
         d(d_),
-        n_points(n_points_),
+        n_points{n_points_},// It is fine but strart using {} instead of () for initialization
         x_best(x_best_),
         x_star(x_star_),
         f_val(f_val_),

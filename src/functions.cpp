@@ -161,12 +161,16 @@ public:
 
     for (size_t i = 0; i < dim; i++) {
       for (size_t j = 0; j < kmax; j++) {
+        // TODO: M_PI is non-standard; consider defining a local constexpr PI or
+        // using std::acos(-1.0) for portability.
         sum += pow(a, j) * cos(2 * M_PI * pow(b, j) * (x[i] + 0.5));
       }
     }
 
     for (size_t i = 0; i < dim; i++) {
       for (size_t j = 0; j < kmax; j++) {
+        // TODO: This subtracts the constant term dim times per i-loop; the
+        // standard Weierstrass constant is usually subtracted once per j.
         sum -= dim * pow(a, j) * cos(M_PI * pow(b, j));
       }
     }
@@ -603,6 +607,7 @@ public:
     unsigned int D = x.size();
 
     for (unsigned int i = 0; i < D; ++i) {
+      // TODO: D == 1 causes division by zero; handle D <= 1 explicitly.
       double exponent =
           2.0 + 4.0 * static_cast<double>(i) / static_cast<double>(D - 1);
       sum += pow(fabs(x[i]), exponent);

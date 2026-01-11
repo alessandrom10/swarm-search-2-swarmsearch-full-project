@@ -35,6 +35,7 @@
  * - `<function_names>`: Comma-separated list of function names, or 'all'.
  */
 int main(int argc, char **argv) {
+    // TODO: argc should be < 8 because argv[7] is accessed; otherwise OOB read.
     if (argc < 7) {
         std::cerr << "Usage: " << argv[0] << " <dim> <population_size> <max_iter> <tol> <crossover_rate> <mutation_factor> <function_names>\n";
         std::cerr << "function_names: a comma-separated list of function names, or 'all'.\n";

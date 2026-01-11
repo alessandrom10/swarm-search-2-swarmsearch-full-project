@@ -397,6 +397,9 @@ OutputObject cmaes_mpi_1(const TestFunction& f, int d, const StopCriterion& stop
             }
         }
 
+        // TODO: Container is only populated inside the eigen-update block; on
+        // most iterations it may hold uninitialized data. Consider initializing
+        // it every iteration or guarding this broadcast with a flag.
         MPI_Bcast(Container.data(), d*(d+3), MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
         BD = Container(Eigen::all, Eigen::seqN(0, d));
