@@ -1,6 +1,6 @@
 # Comparison of Parallelized Gradient-Free Stochastic Continuous Optimization
 
-This project is a C++ implementation of several swarm intelligence and evolutionary algorithms for high-performance optimization problems. It was developed for the Advanced Methods for Scientific Computing course of High Performance Computing Engineering.
+This project is a C++ implementation of several swarm intelligence and evolutionary algorithms for high-performance optimization problems. It was developed for the Advanced Methods for Scientific Computing course at **Politecnico di Milano**.
 
 **Relevance to Computer Vision & 3D AI:**
 While designed as a general-purpose High-Performance Computing (HPC) solver, highly optimized, parallelized gradient-free algorithms are foundational for complex Computer Vision pipelines. Algorithms like CMA-ES and PSO are heavily utilized in non-differentiable rendering, robust camera pose estimation (SLAM), structural alignment in point clouds, and optimizing complex 3D environments (like 3D Gaussian Splatting) where traditional gradient-based methods are noisy, unstable, or computationally unfeasible.
