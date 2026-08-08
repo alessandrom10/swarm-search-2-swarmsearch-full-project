@@ -57,6 +57,8 @@ OutputObject de_mpi(const TestFunction& f, const StopCriterion& stop, int popula
     std::mt19937 gen(rank + std::chrono::high_resolution_clock::now().time_since_epoch().count());
     std::uniform_real_distribution<> dis(f.get_domain().first, f.get_domain().second);
     std::uniform_real_distribution<> dis_crossover(0.0, 1.0);
+    // TODO: DE requires population_size >= 4; add validation to avoid invalid
+    // index selection or infinite loops below.
     std::uniform_int_distribution<> dis_agent(0, population_size - 1);
 
     // Initialize population on rank 0
@@ -182,6 +184,8 @@ OutputObject de_mpi(const TestFunction& f, const StopCriterion& stop, int popula
             }
 
             std::vector<double> trial_vector = population[i].chromosome;
+            // TODO: This biases dimension selection when population_size is not
+            // a multiple of f.dim; use a uniform_int_distribution over [0, f.dim-1].
             unsigned int j_rand = dis_agent(gen) % f.dim;
 
             for (unsigned int j = 0; j < f.dim; ++j) {

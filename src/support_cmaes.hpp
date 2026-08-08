@@ -10,9 +10,11 @@
 #include <vector>
 #include <cmath>
 #include <bits/stdc++.h>
+// TODO: <bits/stdc++.h> is non-portable; prefer explicit standard headers.
 
 using mat = Eigen::MatrixXd;
 using vec = Eigen::VectorXd;
+// TODO: Avoid using namespace std in headers to prevent namespace pollution.
 using namespace std;
 
 extern "C" int openblas_get_num_threads();

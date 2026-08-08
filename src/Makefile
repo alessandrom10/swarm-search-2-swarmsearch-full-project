@@ -28,6 +28,9 @@ EXEC_DE_SERIAL      = main_de_serial.out
 EXEC_DE_PARALLEL    = main_de_parallel.out
 
 # Common source files (excluding mains and algorithm implementations)
+# TODO: functions.cpp is also directly included in main_*.cpp; compiling it as a
+# separate translation unit can lead to ODR issues. Consider turning it into a
+# header or removing it from the compiled sources.
 COMMON_SRCS := $(filter-out \
 	main_pso_serial.cpp main_pso_parallel.cpp \
 	main_rcga_parallel.cpp main_rcga_serial.cpp \

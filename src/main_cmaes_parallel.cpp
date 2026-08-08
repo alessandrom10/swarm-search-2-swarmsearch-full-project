@@ -53,6 +53,8 @@ int main(int argc, char **argv)
   unsigned int n_points = atoi(argv[2]);
   unsigned int max_iter = atoi(argv[3]);
   double delta_x = atof(argv[4]);
+  // TODO: argv order is swapped vs. usage string; consider reading functions from argv[5]
+  // and cmaes_v from argv[6] (or update usage accordingly).
   std::string functions_str = argv[6];
   int cmaes_v = atoi(argv[5]); // the version of cmaes to be used
   int size;
